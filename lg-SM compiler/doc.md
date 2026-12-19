@@ -207,6 +207,7 @@ The `TYPE` instruction associates a memory address with a type.
 | `CARATERE` | `byte` | `TYPE_CHARATER` |
 | `BOOLEEN` | `bool` | `TYPE_BOOLEEN` |
 | `TEXT` | `string` | `TYPE_TEXT` |
+| `LISTE` | `[]byte` | `TYPE_LIST` |
 
 The actual runtime representation of these values is `[]byte`.
 
@@ -303,6 +304,43 @@ The runtime supports these conversions:
 | CARATERE | TEXT | Yes |
 
 Unsupported conversions are not currently implemented.
+
+## 4.5 Lists (`LISTE`)
+
+A `LISTE` stores one byte per element. Indexes start at `0`. A new memory slot declared with `TYPE @numbers LISTE` starts empty.
+
+Both list instructions take three memory addresses. Store the index in an `ENTIER` slot before using it.
+
+- `METTRE_LISTE @numbers @index @value` writes the first byte of `@value` at the index stored in `@index`. If the index is beyond the end, the list grows and fills any gaps with zeros. Use integers from `0` to `255` to store their exact values.
+- `RECUPERER_LISTE @numbers @index @result` reads one byte into `@result` and keeps its declared type. Declare `@result` as `ENTIER` to use the byte as a number.
+
+The following program writes `3` at index `2`, so the list contains `[0, 0, 3]`. It then reads the third element and prints `3`.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 4
+
+@numbers 0
+TYPE @numbers LISTE
+
+@index 1
+TYPE @index ENTIER
+METTRE @index 2
+
+@value 2
+TYPE @value ENTIER
+METTRE @value 3
+
+METTRE_LISTE @numbers @index @value
+
+@result 3
+TYPE @result ENTIER
+RECUPERER_LISTE @numbers @index @result
+CONVERTIRE @result TEXT
+AFFICHER @result
+```
+
+**Index limits.** Writes use the full integer index. Reads currently use only its first byte, so index `256` reads index `0`. Use indexes from `0` to `255` for consistent reads and writes. Reading a position that does not exist causes a runtime error.
 
 ---
 
@@ -841,6 +879,13 @@ The current implementation copies the value bytes. It does not automatically cop
 | `PRO_ADDRESSE_LIBRE` | None | Runtime helper returning a free address. |
 | `COPIER` | Source, Destination | Copies stored bytes. |
 
+## Lists
+
+| Instruction | Arguments | Description |
+|---|---|---|
+| `METTRE_LISTE` | List, Index, Value | Writes one byte and grows the list if needed. |
+| `RECUPERER_LISTE` | List, Index, Destination | Reads one byte from an existing position. |
+
 ## Terminal input and output
 
 | Instruction | Arguments | Description |
@@ -906,6 +951,8 @@ Some important runtime functions:
 | `RT_Make_Mem()` | Initializes memory. |
 | `RT_Set_value()` | Writes bytes into memory. |
 | `RT_Get_value()` | Reads bytes from memory. |
+| `RT_Set_List_Element()` | Writes a byte at a given index and fills any gaps with zeros. |
+| `RT_Get_List_Element()` | Reads a byte at a given index into a destination slot. |
 | `RT_Set_type()` | Sets a memory slot's type. |
 | `RT_GetType()` | Retrieves a memory slot's type. |
 | `RT_Convert()` | Performs type conversion. |
@@ -936,6 +983,7 @@ LG-SM is under active development.
 - [x] Character type
 - [x] Boolean type
 - [x] Text type
+- [x] Byte lists (`LISTE`, `METTRE_LISTE`, `RECUPERER_LISTE`)
 - [x] Arithmetic operations
 - [x] Boolean operations
 - [x] Conditions
@@ -950,7 +998,6 @@ LG-SM is under active development.
 ## Planned
 
 - [ ] DECIMALE type support
-- [ ] List type support
 - [ ] Floating-point operations
 - [ ] Self-hosting compiler
 
