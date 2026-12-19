@@ -23,6 +23,7 @@ const(
 		TYPE_CHARATER int8 = 2
 		TYPE_BOOLEEN int8 = 3
 		TYPE_TEXT int8 = 4
+		TYPE_LIST int8 = 5
 )
 var (
 	RT_MEMORY_TAPE []RT_MemCase
@@ -142,6 +143,10 @@ func RT_Convert_from_ENTIER(address int,Type int8) []byte {
 		final = RT_Get_value(address) // convert entier to entier
 	case TYPE_TEXT://entier to text
 		value := RT_Get_value(address)
+		for 8 > len(value) - 1{
+			value = append(value, byte(0))
+		}
+
 		intermedière := int64(binary.LittleEndian.Uint64(value))
 		final = RT_String_to_byte(strconv.FormatInt(intermedière,10)) // this line covert int64 to string to byte
 		RT_Set_type(address,TYPE_TEXT)
@@ -172,6 +177,26 @@ func RT_CHARATER(Which int , Where int , Target int){
 	RT_Set_type(Target,TYPE_CHARATER)
 	RT_Set_value(Target, []byte{a})	
 }
+
+func RT_Set_List_Element(address int,index_address int,value_address int){
+
+	
+	data := RT_Get_value(address)
+	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(data) - 1{
+		data = append(data, byte(0))
+	}
+
+	data[int(RT_Byte_to_int(RT_Get_value(index_address)))] = RT_Get_value(value_address)[0] 
+
+	RT_Set_value(address,data)
+}
+func RT_Get_List_Element(address int,index_address int,target int){
+
+	data := RT_Get_value(address)[RT_Get_value(index_address)[0]]
+
+	RT_Set_value(target, []byte{data})
+}
+
 func RT_Int_to_byte(value int64) []byte{	
 	buffer := make([]byte, 8)
 	// I don't know what is a Uint64 
@@ -191,7 +216,11 @@ func RT_Afficher(address int){//basic print fonc
 	fmt.Println(RT_Byte_to_string(RT_Get_value(address)))
 }
 func RT_Byte_to_int(value []byte) int64{
-	return int64(binary.LittleEndian.Uint64(value))
+	data := value
+	for 8 > len(data) - 1{
+		data = append(data, byte(0))
+	}
+	return int64(binary.LittleEndian.Uint64(data))
 }
 func RT_AJOUTER(valeurA int, valeurB int, sortie int){
 	a := RT_Byte_to_int(RT_Get_value(valeurA))
@@ -324,98 +353,23 @@ func RT_test_SI(valeur int)bool{
 func RT_test_SINON(valeur int)bool{
 	return !RT_Byte_to_bool(RT_Get_value(valeur))
 }
-/* suppported instruction
-	@const 
-	TYPE
-	METTRE
-	AFFICHER
-	AJOUTER
-	SOUSTRAIRE
-	MULTIPLIER
-	DIVISER_ENTIER
-	CONDITION_SUPERIEURE
-	CONDITION_INFERIEURE
-	BOOLEEN_ET
-	BOOLEEN_NON
-	BOOLEEN_OU
-	CONDITION_EGAL
-	MEMSIZE
-	FONC //rien Coté runtime
-	RETOUR //rien Coté runtime
-	EXECUTER//rien coter runTime
-	SI*
-	SINON*
-	FIN*
-	CARATERE v var result
-	IMPRIMER
-	EMPILER_ARGUMENT
-	DEPILER_ARGUMENT
-	EMPILER
-	DEPILER
-	ALLOUER
-	LIBERER
-	PRO_ADDRESSE_LIBRE
-	REPETER
-	SAUT 
-	FIN_REPETITION
-	unsuported 
-	DECIMALE Type
-	DIVISER_FLOTANT
-	MULTIPLIER_FLOTANT
-	pas tout a fais fini
-	CONVERTIRE
-*/
 
 
-func CSM_ENTRER()int{
-RT_Const_maker("inter", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("inter"))
-RT_Set_type(RT_GET_CONST("inter"),4)
-RT_ENTRER(RT_GET_CONST("inter"))
-RT_Convert(RT_GET_CONST("inter"),1)
-RT_EMPILER(RT_GET_CONST("inter"))
-RT_Set_value(RT_GET_CONST("inter"),RT_Int_to_byte(int64(0)))
-RT_LIBERER(RT_GET_CONST("inter"))
-return 1
-}
+
 func main(){
-RT_Make_Mem(100)
-RT_Const_maker("entrer1", 0)
-RT_Set_type(RT_GET_CONST("entrer1"),1)
-RT_Const_maker("entrer2", 1)
-RT_Set_type(RT_GET_CONST("entrer2"),1)
-RT_ALLOUER(RT_GET_CONST("entrer1"))
-RT_ALLOUER(RT_GET_CONST("entrer2"))
-CSM_ENTRER()
-RT_DEPILER(RT_GET_CONST("entrer1"))
-CSM_ENTRER()
-RT_DEPILER(RT_GET_CONST("entrer2"))
+RT_Make_Mem(1024)
+RT_Const_maker("list_test", 1)
+RT_Set_type(RT_GET_CONST("list_test"),5)
 RT_Const_maker("index", 2)
-RT_ALLOUER(RT_GET_CONST("index"))
 RT_Set_type(RT_GET_CONST("index"),1)
-RT_Const_maker("result", 3)
-RT_ALLOUER(RT_GET_CONST("result"))
-RT_Set_type(RT_GET_CONST("result"),1)
-RT_Set_value(RT_GET_CONST("result"),RT_Int_to_byte(int64(1)))
-for (true){
-RT_Const_maker("un", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("un"))
-RT_Set_type(RT_GET_CONST("un"),1)
-RT_Set_value(RT_GET_CONST("un"),RT_Int_to_byte(int64(1)))
-RT_MULTIPLIER(RT_GET_CONST("result"),RT_GET_CONST("entrer1"),RT_GET_CONST("result"))
-RT_AJOUTER(RT_GET_CONST("index"),RT_GET_CONST("un"),RT_GET_CONST("index"))
-RT_LIBERER(RT_GET_CONST("un"))
-RT_Const_maker("egal", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("egal"))
-RT_Set_type(RT_GET_CONST("egal"),3)
-RT_Set_value(RT_GET_CONST("egal"),RT_Bool_to_byte(false))
-RT_CONDITION_EGAL(RT_GET_CONST("index"),RT_GET_CONST("entrer2"),RT_GET_CONST("egal"))
-if RT_test_SI(RT_GET_CONST("egal")){
-RT_LIBERER(RT_GET_CONST("egal"))
-break;
-}
-RT_LIBERER(RT_GET_CONST("egal"))
-}
-RT_Convert(RT_GET_CONST("result"),4)
-RT_Afficher(RT_GET_CONST("result"))
+RT_Set_value(RT_GET_CONST("index"),RT_Int_to_byte(int64(2)))
+RT_Const_maker("nombre", 3)
+RT_Set_type(RT_GET_CONST("nombre"),1)
+RT_Set_value(RT_GET_CONST("nombre"),RT_Int_to_byte(int64(3)))
+RT_Set_List_Element(RT_GET_CONST("list_test"),RT_GET_CONST("index"),RT_GET_CONST("nombre"))
+RT_Const_maker("verifie", 4)
+RT_Set_type(RT_GET_CONST("verifie"),1)
+RT_Get_List_Element(RT_GET_CONST("list_test"),RT_GET_CONST("index"),RT_GET_CONST("verifie"))
+RT_Convert(RT_GET_CONST("verifie"),4)
+RT_Afficher(RT_GET_CONST("verifie"))
 }

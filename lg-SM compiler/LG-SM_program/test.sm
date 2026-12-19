@@ -13,7 +13,7 @@ RETOUR
 EXECUTION
 
     TAILLE_MEMOIRE 100
-
+    
     @entrer1 0
     TYPE @entrer1 ENTIER
 

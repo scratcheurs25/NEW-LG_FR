@@ -23,6 +23,7 @@ const(
 		TYPE_CHARATER int8 = 2
 		TYPE_BOOLEEN int8 = 3
 		TYPE_TEXT int8 = 4
+		TYPE_LIST int8 = 5
 )
 var (
 	RT_MEMORY_TAPE []RT_MemCase
@@ -142,6 +143,10 @@ func RT_Convert_from_ENTIER(address int,Type int8) []byte {
 		final = RT_Get_value(address) // convert entier to entier
 	case TYPE_TEXT://entier to text
 		value := RT_Get_value(address)
+		for 8 > len(value) - 1{
+			value = append(value, byte(0))
+		}
+
 		intermedière := int64(binary.LittleEndian.Uint64(value))
 		final = RT_String_to_byte(strconv.FormatInt(intermedière,10)) // this line covert int64 to string to byte
 		RT_Set_type(address,TYPE_TEXT)
@@ -172,6 +177,26 @@ func RT_CHARATER(Which int , Where int , Target int){
 	RT_Set_type(Target,TYPE_CHARATER)
 	RT_Set_value(Target, []byte{a})	
 }
+
+func RT_Set_List_Element(address int,index_address int,value_address int){
+
+	
+	data := RT_Get_value(address)
+	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(data) - 1{
+		data = append(data, byte(0))
+	}
+
+	data[int(RT_Byte_to_int(RT_Get_value(index_address)))] = RT_Get_value(value_address)[0] 
+
+	RT_Set_value(address,data)
+}
+func RT_Get_List_Element(address int,index_address int,target int){
+
+	data := RT_Get_value(address)[RT_Get_value(index_address)[0]]
+
+	RT_Set_value(target, []byte{data})
+}
+
 func RT_Int_to_byte(value int64) []byte{	
 	buffer := make([]byte, 8)
 	// I don't know what is a Uint64 
@@ -191,7 +216,11 @@ func RT_Afficher(address int){//basic print fonc
 	fmt.Println(RT_Byte_to_string(RT_Get_value(address)))
 }
 func RT_Byte_to_int(value []byte) int64{
-	return int64(binary.LittleEndian.Uint64(value))
+	data := value
+	for 8 > len(data) - 1{
+		data = append(data, byte(0))
+	}
+	return int64(binary.LittleEndian.Uint64(data))
 }
 func RT_AJOUTER(valeurA int, valeurB int, sortie int){
 	a := RT_Byte_to_int(RT_Get_value(valeurA))
@@ -324,46 +353,6 @@ func RT_test_SI(valeur int)bool{
 func RT_test_SINON(valeur int)bool{
 	return !RT_Byte_to_bool(RT_Get_value(valeur))
 }
-/* suppported instruction
-	@const 
-	TYPE
-	METTRE
-	AFFICHER
-	AJOUTER
-	SOUSTRAIRE
-	MULTIPLIER
-	DIVISER_ENTIER
-	CONDITION_SUPERIEURE
-	CONDITION_INFERIEURE
-	BOOLEEN_ET
-	BOOLEEN_NON
-	BOOLEEN_OU
-	CONDITION_EGAL
-	MEMSIZE
-	FONC //rien Coté runtime
-	RETOUR //rien Coté runtime
-	EXECUTER//rien coter runTime
-	SI*
-	SINON*
-	FIN*
-	CARATERE v var result
-	IMPRIMER
-	EMPILER_ARGUMENT
-	DEPILER_ARGUMENT
-	EMPILER
-	DEPILER
-	ALLOUER
-	LIBERER
-	PRO_ADDRESSE_LIBRE
-	REPETER
-	SAUT 
-	FIN_REPETITION
-	unsuported 
-	DECIMALE Type
-	DIVISER_FLOTANT
-	MULTIPLIER_FLOTANT
-	pas tout a fais fini
-	CONVERTIRE
-*/
+
 
 

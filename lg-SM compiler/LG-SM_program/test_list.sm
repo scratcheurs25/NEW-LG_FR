@@ -1,0 +1,26 @@
+
+
+EXECUTION
+
+TAILLE_MEMOIRE 1024
+
+@list_test 1
+TYPE @list_test LISTE
+
+@index 2
+TYPE @index ENTIER
+METTRE @index 2
+
+@nombre 3
+TYPE @nombre ENTIER
+METTRE @nombre 3
+
+METTRE_LISTE @list_test @index @nombre
+
+@verifie 4
+TYPE @verifie ENTIER
+
+RECUPERER_LISTE @list_test @index @verifie
+CONVERTIRE @verifie TEXT
+
+AFFICHER @verifie

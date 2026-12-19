@@ -1,11 +1,39 @@
+
 @echo off
 setlocal
 
-set "INPUT=%~1"
-set "OUTPUT=%~2"
+set "INPUT="
+set "OUTPUT="
+set "NOGO=0"
+
+:parse_args
+if "%~1"=="" goto args_done
+
+if "%~1"=="--noGoComp" (
+    set "NOGO=1"
+    shift
+    goto parse_args
+)
+
+if not defined INPUT (
+    set "INPUT=%~1"
+    shift
+    goto parse_args
+)
+
+if not defined OUTPUT (
+    set "OUTPUT=%~1"
+    shift
+    goto parse_args
+)
+
+shift
+goto parse_args
+
+:args_done
 
 if "%INPUT%"=="" (
-    echo Usage: compile.bat fichier.sm [sortie.go]
+    echo Usage: compile.bat fichier.sm [sortie.go] [--noGoComp]
     exit /b 1
 )
 
@@ -20,7 +48,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
+if "%NOGO%"=="1" goto nogo
+
+
+goto continue
+
+:nogo
+echo Compilation Go ignoree (--noGoComp)
+exit /b 0
+
+:continue
 cd out
+
 
 go build -o main.exe "%OUTPUT%"
 

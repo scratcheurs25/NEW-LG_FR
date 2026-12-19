@@ -283,7 +283,19 @@ func Transform(instrution parser.Instruction) string{
 			argsA := instrution.Args[0]
 
 			return "RT_ENTRER(" + ADDRESS(argsA) + ")\n"
-		}	
+		case parser.INSTRUCTION_METTRE_LISTE:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			argsC := instrution.Args[2]
+
+			return "RT_Set_List_Element("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+")\n"
+		case parser.INSTRUCTION_RECUPERER_LISTE:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			argsC := instrution.Args[2]
+
+			return "RT_Get_List_Element("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+")\n"
+			}	
 
 
 	return "//non valid line\n"

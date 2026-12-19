@@ -57,12 +57,15 @@ const(
 	INSTRUCTION_SAUT = 35
 	INSTRUCTION_COPIER = 36
 	INSTRUCTION_ENTRER = 37
+	INSTRUCTION_METTRE_LISTE = 38
+	INSTRUCTION_RECUPERER_LISTE = 39
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
 	TYPE_CHARATER int8 = 2
 	TYPE_BOOLEEN int8 = 3
 	TYPE_TEXT int8 = 4
+	TYPE_LIST int8 = 5
 )
 
 
@@ -143,6 +146,8 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_SAUT: return "SAUT"
 	case INSTRUCTION_COPIER: return "COPIER"
 	case INSTRUCTION_ENTRER : return "ENTRER"
+	case INSTRUCTION_RECUPERER_LISTE : return "RECUPERER_LISTE"
+	case INSTRUCTION_METTRE_LISTE: return "METTRE_LISTE"
     default: return "UNKNOWN"
     }
 }
@@ -201,6 +206,12 @@ func GetTypeType(word string)Argument{
 				Type: ARGS_TYPE_TYPE,
 				Value: TYPE_CHARATER,
 			}
+		case "LISTE":
+			return Argument{
+				Type: ARGS_TYPE_TYPE,
+				Value: TYPE_LIST,
+			}
+		
 	}
 	return BaseArg
 }
@@ -628,6 +639,20 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_ENTRER
 			argumentA = GetAdress(parts[1])
+		case "METTRE_LISTE":
+			if len(parts) < 4{
+				fmt.Println("Erreur : argument manquant")
+				return baseInst
+			}
+			Type = INSTRUCTION_METTRE_LISTE
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "RECUPERER_LISTE":
+			if len(parts) < 4{
+				fmt.Println("Erreur : argument manquant")
+				return baseInst
+			}
+			Type = INSTRUCTION_RECUPERER_LISTE
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
 		}
 	
 		
