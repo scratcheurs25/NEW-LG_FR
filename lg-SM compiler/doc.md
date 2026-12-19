@@ -15,7 +15,7 @@ LG-SM is composed of three main components:
 
 | Component | Responsibility |
 |---|---|
-| Parser | Converts LG-SM source code into instructions. |
+| Parser | Expands direct imports, then converts LG-SM source code into instructions. |
 | Generator | Converts parsed instructions into Go code. |
 | Runtime | Provides memory management, operations, stacks, and execution helpers. |
 
@@ -52,7 +52,7 @@ LG-SM is therefore not interpreted directly. Its instructions are translated int
 
 # 2. Program structure
 
-Every LG-SM program starts with the `EXECUTION` keyword.
+`EXECUTION` marks the start of the main program. Imports and function declarations can appear before it.
 
 ```lg-sm
 EXECUTION
@@ -71,6 +71,36 @@ EXECUTION
 
 // This is a comment
 ```
+
+## 2.2 Imports (`IMPORT`)
+
+`IMPORT path` inserts the contents of `path.sm` at that line before parsing. Place imports that define functions before `EXECUTION`.
+
+For example, [Print.sm](LG-SM_program/Print.sm) defines `AFFICHER_ENTIER`. The function takes an integer from the argument stack and prints it. Save the following program as `LG-SM_program/main.sm` and run the compiler from the directory containing `lg-sm.exe`.
+
+```lg-sm
+IMPORT LG-SM_program/Print
+
+EXECUTION
+TAILLE_MEMOIRE 2
+@nombre 0
+ALLOUER @nombre
+TYPE @nombre ENTIER
+METTRE @nombre 10
+EMPILER_ARGUMENT @nombre
+EXECUTER AFFICHER_ENTIER
+```
+
+```powershell
+.\lg-sm.exe --filename LG-SM_program/main.sm --output imports.go
+go run .\out\imports.go
+```
+
+The program prints `10`. Even though both source files are in the same folder, the path starts with `LG-SM_program/` because relative paths use the compiler's working directory.
+
+- Start `IMPORT` in the first column and follow it with one space. Omit quotes and the `.sm` extension. The compiler adds the extension automatically.
+- The entire rest of the line is the path, including any spaces. Put comments on separate lines and avoid trailing spaces. Compilation stops if the file cannot be read.
+- Only imports in the main source file are expanded. Import each dependency there once. Repeating an import inserts the same code again and can duplicate function definitions.
 
 ---
 
@@ -865,6 +895,12 @@ The current implementation copies the value bytes. It does not automatically cop
 
 # 13. Complete instruction reference
 
+## Imports
+
+| Directive | Argument | Description |
+|---|---|---|
+| `IMPORT` | Path without `.sm` | Inserts a source file before parsing. |
+
 ## Memory and types
 
 | Instruction | Arguments | Description |
@@ -989,6 +1025,7 @@ LG-SM is under active development.
 - [x] Conditions
 - [x] Loops
 - [x] Functions
+- [x] Direct source file imports (`IMPORT`)
 - [x] Normal stack
 - [x] Argument stack
 - [x] Memory allocation

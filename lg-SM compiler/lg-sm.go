@@ -54,10 +54,15 @@ func main() {
 
 	init_code()
 	
-	//fmt.Fprintln(output, "========== CODE ==========")
-	//fmt.Fprint(output, string(data))
+	data = []byte(parser.Prepare(string(data)))
+
+	fmt.Fprintln(output, "========== CODE ==========")
+	fmt.Fprint(output, string(data))
 
 	// Parser le programme.
+
+
+
 	instruction := parser.Parse(string(data))
 
 	for i := 0; i < len(instruction); i++ {

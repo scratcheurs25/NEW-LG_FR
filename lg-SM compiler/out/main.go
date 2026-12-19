@@ -356,20 +356,22 @@ func RT_test_SINON(valeur int)bool{
 
 
 
+func CSM_AFFICHER_ENTIER()int{
+RT_Const_maker("Print_AFFICHER_ENTIER", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("Print_AFFICHER_ENTIER"))
+RT_Set_type(RT_GET_CONST("Print_AFFICHER_ENTIER"),1)
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Print_AFFICHER_ENTIER"))
+RT_Convert(RT_GET_CONST("Print_AFFICHER_ENTIER"),4)
+RT_Afficher(RT_GET_CONST("Print_AFFICHER_ENTIER"))
+RT_LIBERER(RT_GET_CONST("Print_AFFICHER_ENTIER"))
+return 1
+}
 func main(){
 RT_Make_Mem(1024)
-RT_Const_maker("list_test", 1)
-RT_Set_type(RT_GET_CONST("list_test"),5)
-RT_Const_maker("index", 2)
-RT_Set_type(RT_GET_CONST("index"),1)
-RT_Set_value(RT_GET_CONST("index"),RT_Int_to_byte(int64(2)))
-RT_Const_maker("nombre", 3)
+RT_Const_maker("nombre", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("nombre"))
 RT_Set_type(RT_GET_CONST("nombre"),1)
-RT_Set_value(RT_GET_CONST("nombre"),RT_Int_to_byte(int64(3)))
-RT_Set_List_Element(RT_GET_CONST("list_test"),RT_GET_CONST("index"),RT_GET_CONST("nombre"))
-RT_Const_maker("verifie", 4)
-RT_Set_type(RT_GET_CONST("verifie"),1)
-RT_Get_List_Element(RT_GET_CONST("list_test"),RT_GET_CONST("index"),RT_GET_CONST("verifie"))
-RT_Convert(RT_GET_CONST("verifie"),4)
-RT_Afficher(RT_GET_CONST("verifie"))
+RT_Set_value(RT_GET_CONST("nombre"),RT_Int_to_byte(int64(10)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("nombre"))
+CSM_AFFICHER_ENTIER()
 }
