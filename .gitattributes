@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.sm linguist-language=ASM
+*.lfr linguist-language=LFE
