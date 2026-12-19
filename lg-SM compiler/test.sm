@@ -1,0 +1,66 @@
+FONCTION ENTRER
+    @inter PRO_ADDRESSE_LIBRE
+    ALLOUER @inter
+    TYPE @inter TEXT
+    ENTRER @inter
+    CONVERTIRE @inter ENTIER
+    EMPILER @inter
+
+    METTRE @inter 0
+    LIBERER @inter
+RETOUR
+
+EXECUTION
+
+    TAILLE_MEMOIRE 100
+
+    @entrer1 0
+    TYPE @entrer1 ENTIER
+
+    @entrer2 1
+    TYPE @entrer2 ENTIER
+
+    ALLOUER @entrer1
+    ALLOUER @entrer2
+
+    EXECUTER ENTRER
+    DEPILER @entrer1
+    EXECUTER ENTRER
+    DEPILER @entrer2
+
+    @index 2
+    ALLOUER @index
+    TYPE @index ENTIER
+
+    @result 3
+    ALLOUER @result
+    TYPE @result ENTIER
+    METTRE @result 1
+
+    REPETER
+
+        @un PRO_ADDRESSE_LIBRE
+        ALLOUER @un
+        TYPE @un ENTIER
+        METTRE @un 1
+
+        MULTIPLIER @result @entrer1 @result
+        AJOUTER @index @un @index
+
+        LIBERER @un
+        @egal PRO_ADDRESSE_LIBRE
+        ALLOUER @egal
+        TYPE @egal BOOLEEN
+        METTRE @egal faux
+
+        CONDITION_EGAL @index @entrer2 @egal
+        SI @egal
+            LIBERER @egal
+            SAUT
+        FIN
+
+        LIBERER @egal
+    FIN_REPETITION
+    CONVERTIRE @result TEXT
+    AFFICHER @result
+

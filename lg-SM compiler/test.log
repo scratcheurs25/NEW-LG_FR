@@ -1,0 +1,288 @@
+========== CODE ==========
+
+EXECUTION
+
+TAILLE_MEMOIRE 1024 
+
+@hello 0
+TYPE @hello TEXT
+METTRE @hello <hello world>
+
+@number 1
+TYPE @number ENTIER
+METTRE @number 1
+
+@result 2
+TYPE @result CARATERE
+
+CARATERE @number @hello @result // mais le caratere numero @number de @hello dans @resulr
+CONVERTIRE @result TEXT
+AFFICHER @result
+
+========== INSTRUCTION ==========
+Type : EXECUTION (33)
+
+Argument 1 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+
+Argument 2 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : MEMSIZE (15)
+
+Argument 1 :
+  Type  : VALEUR_ENTIER (5)
+  Value : 1024
+  GoType: int
+
+Argument 2 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : CONST (1)
+
+Argument 1 :
+  Type  : NAME (4)
+  Value : "hello"
+  GoType: string
+
+Argument 2 :
+  Type  : ADDRESS (1)
+  Value : 0
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : TYPE (2)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "hello"
+  GoType: string
+
+Argument 2 :
+  Type  : TYPE (3)
+  Value : 4
+  GoType: int8
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : METTRE (3)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "hello"
+  GoType: string
+
+Argument 2 :
+  Type  : VALEUR_TEXT (6)
+  Value : "hello world"
+  GoType: string
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : CONST (1)
+
+Argument 1 :
+  Type  : NAME (4)
+  Value : "number"
+  GoType: string
+
+Argument 2 :
+  Type  : ADDRESS (1)
+  Value : 1
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : TYPE (2)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "number"
+  GoType: string
+
+Argument 2 :
+  Type  : TYPE (3)
+  Value : 1
+  GoType: int8
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : METTRE (3)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "number"
+  GoType: string
+
+Argument 2 :
+  Type  : VALEUR_ENTIER (5)
+  Value : 1
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : CONST (1)
+
+Argument 1 :
+  Type  : NAME (4)
+  Value : "result"
+  GoType: string
+
+Argument 2 :
+  Type  : ADDRESS (1)
+  Value : 2
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : TYPE (2)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "result"
+  GoType: string
+
+Argument 2 :
+  Type  : TYPE (3)
+  Value : 2
+  GoType: int8
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : CARATERE (22)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "number"
+  GoType: string
+
+Argument 2 :
+  Type  : CONST (7)
+  Value : "hello"
+  GoType: string
+
+Argument 3 :
+  Type  : CONST (7)
+  Value : "result"
+  GoType: string
+=================================
+
+========== INSTRUCTION ==========
+Type : CONVERTIRE (30)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "result"
+  GoType: string
+
+Argument 2 :
+  Type  : TYPE (3)
+  Value : 4
+  GoType: int8
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : AFFICHER (4)
+
+Argument 1 :
+  Type  : CONST (7)
+  Value : "result"
+  GoType: string
+
+Argument 2 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+
+========== INSTRUCTION ==========
+Type : end of file (34)
+
+Argument 1 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+
+Argument 2 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+
+Argument 3 :
+  Type  : UNKNOWN (0)
+  Value : 0
+  GoType: int
+=================================
+========== CODE GENERER ==========
+Fichier généré : main.go

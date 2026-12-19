@@ -1,0 +1,667 @@
+package parser
+
+import (
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+)
+
+// transform code to instruction
+
+const(
+	ARGS_TYPE_ADDRESS = 1
+	ARGS_TYPE_PRO_ADDRESS_LIBRE = 2
+	ARGS_TYPE_TYPE = 3
+	ARGS_TYPE_NAME = 4
+	ARGS_TYPE_VALEUR_ENTIER = 5
+	ARGS_TYPE_VALEUR_TEXT = 6
+	ARGS_TYPE_CONST = 7
+	ARGS_TYPE_VALEUR_CARATERE = 8
+	ARGS_TYPE_BOOLEEN = 9
+
+	INSTRUCTION_CONST = 1
+	INSTRUCTION_TYPE = 2
+	INSTRUCTION_METTRE = 3
+	INSTRUCTION_AFFICHER = 4
+	INSTRUCTION_IMPRIMER = 5
+	INSTRUCTION_CONDITION_SUPERIEURE = 6
+	INSTRUCTION_CONDITION_INFERIEURE = 7
+	INSTRUCTION_BOOLEEN_ET = 8
+	INSTRUCTION_BOOLEEN_NON = 9
+	INSTRUCTION_BOOLEEN_OU = 10
+	INSTRUCTION_AJOUTER = 11
+	INSTRUCTION_SOUSTRAIRE = 12
+	INSTRUCTION_MULTIPLIER = 13
+	INSTRUCTION_DIVISER_ENTIER = 14
+	INSTRUCTION_MEMSIZE = 15
+	INSTRUCTION_FONC = 16
+	INSTRUCTION_RETOUR = 17
+	INSTRUCTION_CONDITION_EGAL = 18
+	INSTRUCTION_SI = 19
+	INSTRUCTION_SINON = 20
+	INSTRUCTION_FIN = 21
+	INSTRUCTION_CARATERE = 22
+	INSTRUCTION_EXECUTER = 23
+	INSTRUCTION_EMPILER_ARGUMENT = 24
+	INSTRUCTION_DEPILER_ARGUMENT = 25
+	INSTRUCTION_EMPILER = 26
+	INSTRUCTION_DEPILER = 27
+	INSTRUCTION_ALLOUER = 28
+	INSTRUCTION_LIBERER = 29
+	INSTRUCTION_CONVERTIRE = 30
+	INSTRUCTION_REPETER = 31
+	INSTRUCTION_FIN_REPETER = 32
+	INSTRUCTION_EXECUTION = 33
+	EOF = 34
+	INSTRUCTION_SAUT = 35
+	INSTRUCTION_COPIER = 36
+	INSTRUCTION_ENTRER = 37
+
+	TYPE_NULL int8 = 0
+	TYPE_ENTIER int8 = 1
+	TYPE_CHARATER int8 = 2
+	TYPE_BOOLEEN int8 = 3
+	TYPE_TEXT int8 = 4
+)
+
+
+type Argument struct{
+	Type int
+	Value any
+
+}
+
+type Instruction struct{
+	Type int
+	Args [3]Argument	
+
+}
+
+var(
+
+	BaseArgs = [3]Argument{
+			{
+				Type: 0,
+				Value: 0,
+			},{
+				Type: 0,
+				Value: 0,
+			},{
+				Type: 0,
+				Value: 0,
+			},
+		} 
+	BaseArg = Argument{
+				Type: 0,
+				Value: 0,
+			}
+	baseInst = Instruction{
+		Type:0,
+		Args: BaseArgs, 
+	}
+
+	GLOBAL_CONTER = 0
+)
+
+func GetInstructionName(t int) string { // debug
+    switch t {
+    case INSTRUCTION_CONST: return "CONST"
+    case INSTRUCTION_TYPE: return "TYPE"
+    case INSTRUCTION_METTRE: return "METTRE"
+    case INSTRUCTION_AFFICHER: return "AFFICHER"
+    case INSTRUCTION_IMPRIMER: return "IMPRIMER"
+    case INSTRUCTION_CONDITION_SUPERIEURE: return "CONDITION_SUPERIEURE"
+    case INSTRUCTION_CONDITION_INFERIEURE: return "CONDITION_INFERIEURE"
+    case INSTRUCTION_BOOLEEN_ET: return "BOOLEEN_ET"
+    case INSTRUCTION_BOOLEEN_NON: return "BOOLEEN_NON"
+    case INSTRUCTION_BOOLEEN_OU: return "BOOLEEN_OU"
+    case INSTRUCTION_AJOUTER: return "AJOUTER"
+    case INSTRUCTION_SOUSTRAIRE: return "SOUSTRAIRE"
+    case INSTRUCTION_MULTIPLIER: return "MULTIPLIER"
+    case INSTRUCTION_DIVISER_ENTIER: return "DIVISER_ENTIER"
+    case INSTRUCTION_MEMSIZE: return "MEMSIZE"
+    case INSTRUCTION_FONC: return "FONC"
+    case INSTRUCTION_RETOUR: return "RETOUR"
+    case INSTRUCTION_CONDITION_EGAL: return "CONDITION_EGAL"
+    case INSTRUCTION_SI: return "SI"
+    case INSTRUCTION_SINON: return "SINON"
+    case INSTRUCTION_FIN: return "FIN"
+    case INSTRUCTION_CARATERE: return "CARATERE"
+    case INSTRUCTION_EXECUTER: return "EXECUTER"
+    case INSTRUCTION_EMPILER_ARGUMENT: return "EMPILER_ARGUMENT"
+    case INSTRUCTION_DEPILER_ARGUMENT: return "DEPILER_ARGUMENT"
+    case INSTRUCTION_EMPILER: return "EMPILER"
+    case INSTRUCTION_DEPILER: return "DEPILER"
+    case INSTRUCTION_ALLOUER: return "ALLOUER"
+    case INSTRUCTION_LIBERER: return "LIBERER"
+    case INSTRUCTION_CONVERTIRE: return "CONVERTIRE"
+    case INSTRUCTION_REPETER: return "REPETER"
+    case INSTRUCTION_FIN_REPETER: return "FIN_REPETER"
+	case INSTRUCTION_EXECUTION: return "EXECUTION"
+	case EOF: return "end of file"
+	case INSTRUCTION_SAUT: return "SAUT"
+	case INSTRUCTION_COPIER: return "COPIER"
+	case INSTRUCTION_ENTRER : return "ENTRER"
+    default: return "UNKNOWN"
+    }
+}
+
+func GetArgumentName(t int) string { //debug
+    switch t {
+    case ARGS_TYPE_ADDRESS: return "ADDRESS"
+    case ARGS_TYPE_PRO_ADDRESS_LIBRE: return "PRO_ADDRESS_LIBRE"
+    case ARGS_TYPE_TYPE: return "TYPE"
+    case ARGS_TYPE_NAME: return "NAME"
+    case ARGS_TYPE_VALEUR_ENTIER: return "VALEUR_ENTIER"
+    case ARGS_TYPE_VALEUR_TEXT: return "VALEUR_TEXT"
+    case ARGS_TYPE_CONST: return "CONST"
+    case ARGS_TYPE_VALEUR_CARATERE: return "VALEUR_CARATERE"
+    case ARGS_TYPE_BOOLEEN: return "BOOLEEN"
+    default: return "UNKNOWN"
+    }
+}
+
+
+func (i *Instruction) Print(w io.Writer) { //debug
+    fmt.Fprintln(w,"\n========== INSTRUCTION ==========")
+    fmt.Fprintf(w,"Type : %s (%d)\n", GetInstructionName(i.Type), i.Type)
+
+    for index, arg := range i.Args {
+        fmt.Fprintf(w,"\nArgument %d :\n", index+1)
+        fmt.Fprintf(w,"  Type  : %s (%d)\n", GetArgumentName(arg.Type), arg.Type)
+        fmt.Fprintf(w,"  Value : %#v\n", arg.Value)
+        fmt.Fprintf(w,"  GoType: %T\n", arg.Value)
+    }
+
+    fmt.Fprintln(w,"=================================")
+}
+
+
+
+func GetTypeType(word string)Argument{
+	switch word{
+		case "ENTIER":
+			return Argument{
+				Type: ARGS_TYPE_TYPE,
+				Value: TYPE_ENTIER,
+			}
+		case "BOOLEEN":
+			return Argument{
+				Type: ARGS_TYPE_TYPE,
+				Value: TYPE_BOOLEEN,
+			}
+		case "TEXT":
+			return Argument{
+				Type: ARGS_TYPE_TYPE,
+				Value: TYPE_TEXT,
+			}
+		case "CARATERE":
+			return Argument{
+				Type: ARGS_TYPE_TYPE,
+				Value: TYPE_CHARATER,
+			}
+	}
+	return BaseArg
+}
+
+func GetConstType(word string) (bool , Argument){
+
+			if strings.HasPrefix(word,"@"){ 
+				return true , Argument{
+					Type: ARGS_TYPE_CONST,
+					Value: strings.TrimPrefix(word, "@"),
+				}
+			}
+			return false , BaseArg
+
+}
+
+func GetAdress(word string)(Argument){
+
+	isConst , arg := GetConstType(word)// test si le dezième mot et un const
+			if isConst{
+				return arg
+			}else{
+				number , err := strconv.Atoi(word)
+
+				if err != nil {
+    				fmt.Println("Erreur de conversion :", err)
+    				return BaseArg
+				}
+
+				return  Argument{
+					Type: ARGS_TYPE_ADDRESS,
+					Value: number,
+				}
+			}
+}
+
+
+
+func GetNumber(word string)(Argument){
+	number , err := strconv.Atoi(word)
+
+			if err != nil {
+    			fmt.Println("Erreur de conversion :", err)
+    			return BaseArg
+			}
+
+			return  Argument{
+				Type: ARGS_TYPE_VALEUR_ENTIER,
+				Value: number,
+			}
+}
+
+func GetValue(word string)(Argument){
+	number , err := strconv.Atoi(word)
+
+			if err != nil {
+    			// n'est pas un nombre
+
+				if strings.HasPrefix(word,"<") && strings.HasSuffix(word,">"){//c'est un text
+					return Argument{
+						Type: ARGS_TYPE_VALEUR_TEXT,
+						Value: strings.TrimPrefix(strings.TrimSuffix(word,">"), "<"), // remplace <hello world> par "hello world"
+					}
+
+				}else if strings.HasPrefix(word,"'") && strings.HasSuffix(word,"'"){//c'est un caratere
+					if len(word) < 3{
+						return BaseArg
+					}
+					return Argument{
+						Type : ARGS_TYPE_VALEUR_CARATERE,
+						Value: byte(strings.TrimPrefix(strings.TrimSuffix(word,"'"), "'")[0]), // remplace 'A' par Byte('A'),
+					}
+
+				}else{//sinon bool
+					if (word == "vrais"){
+						return Argument{
+							Type: ARGS_TYPE_BOOLEEN,
+							Value: true,
+						}
+					}else if (word == "faux"){
+						return Argument{
+							Type: ARGS_TYPE_BOOLEEN,
+							Value: false,
+						}
+					}else{
+						return BaseArg
+					}
+
+				}
+			}
+
+			return  Argument{
+				Type: ARGS_TYPE_VALEUR_ENTIER,
+				Value: number,
+			}
+
+
+}
+
+func SplitLine(line string) []string { // générer par IA mais commenter par moi
+    var parts []string // les parties
+    var current strings.Builder // permet de faire un string modifiable par WriteRune ou autre
+    insideBrackets := false // variable qui dit si on est entre <>
+
+    for _, char := range line { // regarde tout les caratere d'une line et le store dans char
+        switch char { // pour chaque char
+        case '<': // si il y a un <
+            insideBrackets = true // on est entre <>
+            current.WriteRune(char) // ecrire le caratere
+
+        case '>': // si il y a un >
+            insideBrackets = false // on est plus entre <>
+            current.WriteRune(char) // ecrire le caratere
+
+        case ' ', '\t': // si il y a un espace
+            if insideBrackets { // si on est dans des <>
+                current.WriteRune(char) // alors ecrire le caratere
+            } else if current.Len() > 0 { // sinon si curent n'est pas vide
+                parts = append(parts, current.String())  // créer une part
+                current.Reset() // reinitalise le string current
+            }
+
+        default: // si autre caratere
+            current.WriteRune(char) // juste ecrire
+        }
+    }
+	// après la boucle
+    if current.Len() > 0 { // si il y a un current actuelle 
+        parts = append(parts, current.String()) // l'écrire a part
+    }
+
+    return parts // evoyer part
+}
+
+func MATH_EXPRETION(parts []string)(Argument, Argument , Argument){
+	if len(parts) < 4{
+				fmt.Println("Erreur : argument manquant")
+				return BaseArg,BaseArg,BaseArg
+	}
+	return GetAdress(parts[1]), GetAdress(parts[2]), GetAdress(parts[3]) 
+}
+
+
+func line_to_instruction(line string)Instruction{
+	parts := SplitLine(line) // split avec les espace mais pas ceux entre <>
+	
+	if len(parts) == 0 {
+    	return baseInst
+	}
+	
+	KEYWORD := parts[0]
+	
+
+
+
+	 if strings.HasPrefix(KEYWORD, "@") {
+
+		if len(parts) < 2 { // verifie le nombre d'argument
+    		fmt.Println("Erreur : argument manquant")
+    		return baseInst
+		}
+
+
+        KEYWORD = strings.TrimPrefix(KEYWORD, "@")
+		// for the @name PRO_ADDRESSE_LIBRE case
+		if (parts[1] == "PRO_ADDRESSE_LIBRE"){
+			return Instruction{
+				Type: INSTRUCTION_CONST,
+				Args: [3]Argument{
+					{
+						ARGS_TYPE_NAME,
+						KEYWORD,
+					},
+					{
+						ARGS_TYPE_PRO_ADDRESS_LIBRE,
+						nil,
+					},
+					BaseArg,
+				},
+			}
+		}
+
+
+		number, err := strconv.Atoi(parts[1])
+
+		if err != nil {
+    		fmt.Println("Erreur de conversion :", err)
+    		return baseInst
+		}
+
+		return Instruction{
+			Type: INSTRUCTION_CONST,
+			Args: [3]Argument{
+				{
+					ARGS_TYPE_NAME,
+					KEYWORD,
+				},
+				{
+					ARGS_TYPE_ADDRESS,
+					number,				
+				},BaseArg,
+
+			},
+		}
+    }
+	Type := baseInst.Type
+	argumentA := BaseArg
+	argumentB := BaseArg
+	argumentC := BaseArg
+	switch KEYWORD{
+		case "TYPE":
+			if len(parts) < 3 { // verifie le nombre d'argument
+    			fmt.Println("Erreur : argument manquant")
+    			return baseInst
+			}
+			Type = INSTRUCTION_TYPE
+			argumentA = GetAdress(parts[1])
+
+			argumentB = GetTypeType(parts[2])
+		case "METTRE":
+			if len(parts) < 3 { // verifie le nombre d'argument
+    			fmt.Println("Erreur : argument manquant")
+    			return baseInst
+			}
+			Type = INSTRUCTION_METTRE
+
+			argumentA = GetAdress(parts[1])
+			argumentB = GetValue(parts[2])
+		case "AFFICHER":
+			if len(parts) < 2 { // verifie le nombre d'argument
+    			fmt.Println("Erreur : argument manquant")
+    			return baseInst
+			}
+			Type = INSTRUCTION_AFFICHER
+
+			argumentA = GetAdress(parts[1]) // pour la sytaxe AFFICHER address
+		case "IMPRIMER":
+			if len(parts) < 2 { // verifie le nombre d'argument
+    			fmt.Println("Erreur : argument manquant")
+    			return baseInst
+			}
+			Type = INSTRUCTION_IMPRIMER
+
+			argumentA = GetAdress(parts[1]) // pour la sytaxe AFFICHER address
+		case "AJOUTER":
+			Type = INSTRUCTION_AJOUTER
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "SOUSTRAIRE":
+			Type = INSTRUCTION_SOUSTRAIRE
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "MULTIPLIER":
+			Type = INSTRUCTION_MULTIPLIER
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "DIVISER_ENTIER":
+			Type = INSTRUCTION_DIVISER_ENTIER
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "CONDITION_SUPERIEURE":
+			Type = INSTRUCTION_CONDITION_SUPERIEURE
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "CONDITION_INFERIEURE":
+			Type = INSTRUCTION_CONDITION_INFERIEURE
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "CONDITION_EGAL":
+			Type = INSTRUCTION_CONDITION_EGAL
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+
+		case "BOOLEEN_ET":
+			Type = INSTRUCTION_BOOLEEN_ET
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "BOOLEEN_OU":
+			Type = INSTRUCTION_BOOLEEN_OU
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "BOOLEEN_NON":
+			Type = INSTRUCTION_BOOLEEN_NON
+			
+			if len(parts) < 3{
+				fmt.Println("Erreur : argument manquant")
+				return baseInst	
+			}
+	
+			argumentA = GetAdress(parts[1])
+			argumentB = GetAdress(parts[2])	 
+		case "TAILLE_MEMOIRE":
+			Type = INSTRUCTION_MEMSIZE
+			
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return baseInst	
+			}
+	
+			argumentA = GetNumber(parts[1])
+		case "EXECUTION":
+			Type = INSTRUCTION_EXECUTION
+		case "FONCTION":
+			Type = INSTRUCTION_FONC
+
+			if len(parts) < 2{
+				fmt.Println("Erreur : arguments manquant")
+				return baseInst
+			}
+
+			argumentA = Argument{
+				Type: ARGS_TYPE_NAME,
+				Value: parts[1],
+			}
+		case "RETOUR":
+			Type = INSTRUCTION_RETOUR
+		case "EXECUTER":
+			Type = INSTRUCTION_EXECUTER
+			
+			if len(parts) < 2{
+				fmt.Println("Erreur : arguments manquant")
+				return baseInst
+			}
+
+			argumentA = Argument{
+				Type: ARGS_TYPE_NAME,
+				Value: parts[1],
+
+			}
+
+		case "SI":
+			if len(parts) < 2{
+				fmt.Println("Erreur : arguments manquant")
+				return baseInst
+			}
+			Type = INSTRUCTION_SI
+		    argumentA = GetAdress(parts[1])
+			GLOBAL_CONTER++ 
+		
+		case "SINON":
+			if len(parts) < 2{
+				fmt.Println("Erreur : arguments manquant")
+				return baseInst
+			}
+			Type = INSTRUCTION_SINON
+		    argumentA = GetAdress(parts[1])
+			GLOBAL_CONTER++ 
+		
+		case "FIN":
+			Type = INSTRUCTION_FIN
+		    argumentA = Argument{
+				Type: ARGS_TYPE_VALEUR_ENTIER,
+				Value: GLOBAL_CONTER,
+			}
+			GLOBAL_CONTER = 0
+		case "REPETER":
+			Type = INSTRUCTION_REPETER
+		case "SAUT":
+			Type = INSTRUCTION_SAUT
+		case "FIN_REPETITION":
+			Type = INSTRUCTION_FIN_REPETER
+
+		case "COPIER":
+			Type = INSTRUCTION_COPIER
+			
+			if len(parts) < 3{
+				fmt.Println("Erreur : argument manquant")
+				return baseInst	
+			}
+	
+			argumentA = GetAdress(parts[1])
+			argumentB = GetAdress(parts[2])
+		case "CONVERTIRE":
+			if len(parts) < 3 { // verifie le nombre d'argument
+    			fmt.Println("Erreur : argument manquant")
+    			return baseInst
+			}
+			Type = INSTRUCTION_CONVERTIRE
+			argumentA = GetAdress(parts[1])
+
+			argumentB = GetTypeType(parts[2])
+
+		case "EMPILER":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_EMPILER
+			argumentA = GetAdress(parts[1])
+		case "DEPILER":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_DEPILER
+			argumentA = GetAdress(parts[1])
+		case "EMPILER_ARGUMENT":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_EMPILER_ARGUMENT
+			argumentA = GetAdress(parts[1])
+		case "DEPILER_ARGUMENT":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_DEPILER_ARGUMENT
+			argumentA = GetAdress(parts[1])
+
+		case "ALLOUER":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_ALLOUER
+			argumentA = GetAdress(parts[1])
+		case "LIBERER":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_LIBERER
+			argumentA = GetAdress(parts[1])
+		case "CARATERE":
+			Type = INSTRUCTION_CARATERE
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts) // just need three addresses
+		case "ENTRER":
+
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  baseInst
+			}
+			Type = INSTRUCTION_ENTRER
+			argumentA = GetAdress(parts[1])
+		}
+	
+		
+	// base instruction
+	return Instruction{
+		Type: Type,
+		Args: [3]Argument{
+			argumentA,
+			argumentB,
+			argumentC,
+		},
+	}
+
+}
+
+func Parse(text string) []Instruction{
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	lines := strings.Split(text, "\n") // decoupe le text en ligne
+
+    var instructions []Instruction 
+
+    for _, line := range lines {
+		line = strings.TrimSpace(line)
+
+		if line == "" {
+    		continue
+		}
+        instruction := line_to_instruction(line)
+        instructions = append(instructions, instruction)
+    }
+	instructions = append(instructions, Instruction{
+		Type: EOF,
+		Args: BaseArgs,
+	})
+	return  instructions
+
+}

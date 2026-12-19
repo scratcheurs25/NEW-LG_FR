@@ -1,0 +1,971 @@
+# LG-SM
+### Low-level intermediate language and Go compiler
+
+**LG-SM** is a low-level programming language designed to act as an intermediate language between **LG-FR** and **Go (Golang)**.
+
+LG-SM is compiled into Go source code. The generated Go program uses the LG-SM runtime to execute instructions, manage memory, handle types, and perform operations.
+
+The language is based on an address-oriented memory model: variables are represented by addresses pointing to slots in a shared memory tape.
+
+---
+
+# 1. Architecture
+
+LG-SM is composed of three main components:
+
+| Component | Responsibility |
+|---|---|
+| Parser | Converts LG-SM source code into instructions. |
+| Generator | Converts parsed instructions into Go code. |
+| Runtime | Provides memory management, operations, stacks, and execution helpers. |
+
+### Compilation pipeline
+
+```text
+       LG-FR
+          |
+          v
+      LG-SM code
+          |
+          v
+        Parser
+          |
+          v
+   Instruction array
+          |
+          v
+      Generator
+          |
+          v
+      Go source
+          |
+          v
+   LG-SM Runtime
+          |
+          v
+      Execution
+```
+
+LG-SM is therefore not interpreted directly. Its instructions are translated into Go function calls and Go control structures.
+
+---
+
+# 2. Program structure
+
+Every LG-SM program starts with the `EXECUTION` keyword.
+
+```lg-sm
+EXECUTION
+
+// Program instructions start here.
+```
+
+The compiler generates the Go `main()` function when it encounters `EXECUTION`.
+
+## 2.1 Comments
+
+Comments start with `//`.
+
+```lg-sm
+EXECUTION
+
+// This is a comment
+```
+
+---
+
+# 3. Memory management
+
+LG-SM uses a memory tape to store variables.
+
+Each variable is associated with an address.
+
+The runtime represents a memory slot using:
+
+```go
+type RT_MemCase struct {
+    storageType int8
+    value       []byte
+}
+```
+
+The memory tape is represented by:
+
+```go
+var RT_MEMORY_TAPE []RT_MemCase
+```
+
+Each slot contains:
+- `storageType`: the type of the stored value.
+- `value`: the binary representation of the value.
+
+## 3.1 Memory size
+
+Use `TAILLE_MEMOIRE` to define the size of the memory tape.
+
+```lg-sm
+EXECUTION
+
+TAILLE_MEMOIRE 1024
+```
+
+This creates a memory tape containing 1024 slots.
+
+## 3.2 Declaring addresses
+
+Addresses are declared using the `@` prefix.
+
+```lg-sm
+EXECUTION
+
+@variable 0
+@anotherVariable 1
+```
+
+This creates two constants associating names with memory addresses.
+
+Internally, the runtime stores these associations in:
+
+```go
+RT_CONST_VAR
+```
+
+For example:
+
+```lg-sm
+@variable 0
+```
+
+Corresponds to:
+
+```go
+RT_CONST_VAR["variable"] = 0
+```
+
+An address can be referenced by either its numerical value or its declared name.
+
+```lg-sm
+TYPE @variable ENTIER
+TYPE 0 ENTIER
+```
+
+Both instructions reference address 0.
+
+## 3.3 Automatic address allocation
+
+LG-SM provides `PRO_ADDRESSE_LIBRE` to retrieve a free memory address.
+
+```lg-sm
+EXECUTION
+
+TAILLE_MEMOIRE 1024
+
+@variable PRO_ADDRESSE_LIBRE
+```
+
+This stores the result of `RT_PRO_ADDRESSE_LIBRE()` as a constant.
+
+## 3.4 Allocating and freeing memory
+
+The runtime provides two instructions:
+
+| Instruction | Description |
+|---|---|
+| `ALLOUER` | Marks an address as occupied. |
+| `LIBERER` | Marks an address as available. |
+
+Example:
+
+```lg-sm
+EXECUTION
+
+TAILLE_MEMOIRE 1024
+
+@variable PRO_ADDRESSE_LIBRE
+ALLOUER @variable
+
+// Use the allocated memory here.
+
+LIBERER @variable
+```
+
+**Important:** The allocation system currently tracks occupancy separately from the memory tape. `ALLOUER` and `LIBERER` do not automatically initialize or erase the stored value.
+
+---
+
+# 4. Type system
+
+LG-SM uses explicit type declarations.
+
+The `TYPE` instruction associates a memory address with a type.
+
+## 4.1 Supported types
+
+| LG-SM type | Go equivalent | Runtime constant |
+|---|---|---|
+| `ENTIER` | `int64` | `TYPE_ENTIER` |
+| `CARATERE` | `byte` | `TYPE_CHARATER` |
+| `BOOLEEN` | `bool` | `TYPE_BOOLEEN` |
+| `TEXT` | `string` | `TYPE_TEXT` |
+
+The actual runtime representation of these values is `[]byte`.
+
+## 4.2 Declaring a type
+
+Syntax:
+
+```lg-sm
+TYPE address type
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@number 0
+TYPE @number ENTIER
+```
+
+## 4.3 Assigning values
+
+Use `METTRE` to assign a value to a memory address.
+
+Syntax:
+
+```lg-sm
+METTRE address value
+```
+
+Supported literal formats:
+
+| Type | Syntax | Example |
+|---|---|---|
+| Integer | Number | `42` |
+| Text | Between `< >` | `<Hello world>` |
+| Character | Between `' '` | `'A'` |
+| Boolean | `vrais` or `faux` | `vrais` |
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@number 0
+@text 1
+@character 2
+@boolean 3
+
+TYPE @number ENTIER
+TYPE @text TEXT
+TYPE @character CARATERE
+TYPE @boolean BOOLEEN
+
+METTRE @number 42
+METTRE @text <Hello world>
+METTRE @character 'A'
+METTRE @boolean vrais
+```
+
+## 4.4 Type conversion
+
+The `CONVERTIRE` instruction changes the type of a memory address.
+
+Syntax:
+
+```lg-sm
+CONVERTIRE address type
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@number 0
+TYPE @number ENTIER
+
+METTRE @number 42
+
+CONVERTIRE @number TEXT
+```
+
+The runtime supports these conversions:
+
+| Original type | Target type | Supported |
+|---|---|---|
+| ENTIER | TEXT | Yes |
+| ENTIER | BOOLEEN | Yes |
+| ENTIER | ENTIER | Yes |
+| BOOLEEN | ENTIER | Yes |
+| BOOLEEN | TEXT | Yes |
+| TEXT | CARATERE | Yes |
+| CARATERE | TEXT | Yes |
+
+Unsupported conversions are not currently implemented.
+
+---
+
+# 5. Terminal input and output
+
+## 5.1 Displaying values
+
+LG-SM provides two instructions to display values in the terminal.
+
+| Instruction | Go equivalent | Description |
+|---|---|---|
+| `AFFICHER` | `fmt.Println()` | Displays a value followed by a newline. |
+| `IMPRIMER` | `fmt.Print()` | Displays a value without automatically adding a newline. |
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@text 0
+TYPE @text TEXT
+
+METTRE @text <Hello world>
+
+AFFICHER @text
+IMPRIMER @text
+```
+
+Generated runtime calls:
+
+```go
+RT_Afficher(0)
+RT_IMPRIMER(0)
+```
+
+## 5.2 Reading a full line with `ENTRER`
+
+`ENTRER @destination` reads a full line from standard input, including spaces. The instruction takes exactly one address, such as `@nom` or `0`. Type the text in the terminal when the program runs.
+
+Set the destination type to `TEXT` before reading. For any other type, the runtime returns without reading input or changing the slot.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@nom 0
+TYPE @nom TEXT
+ENTRER @nom
+AFFICHER @nom
+```
+
+Type `Alice Martin` and press **Enter**. The program prints `Alice Martin`. No quotes or angle brackets are needed.
+
+The runtime removes the line ending (`LF` or `CRLF`) and preserves leading, repeated and trailing spaces. Pressing **Enter** on an empty line stores an empty string. Each call reads the next line. If the input ends without a final newline, the last line is still stored.
+
+---
+
+# 6. Mathematical operations
+
+LG-SM provides instructions for arithmetic operations.
+
+All arithmetic instructions use three addresses:
+
+```text
+INSTRUCTION addressA addressB addressResult
+```
+
+The result is stored in the third address.
+
+## 6.1 Arithmetic instructions
+
+| Instruction | Operation | Equivalent |
+|---|---|---|
+| `AJOUTER` | Addition | `A + B` |
+| `SOUSTRAIRE` | Subtraction | `A - B` |
+| `MULTIPLIER` | Multiplication | `A * B` |
+| `DIVISER_ENTIER` | Integer division | `A / B` |
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@a 0
+@b 1
+@result 2
+
+TYPE @a ENTIER
+TYPE @b ENTIER
+TYPE @result ENTIER
+
+METTRE @a 10
+METTRE @b 5
+
+AJOUTER @a @b @result
+AFFICHER @result
+```
+
+Output:
+
+```text
+15
+```
+
+## 6.2 Comparison operations
+
+Comparison instructions return a Boolean value in the result address.
+
+| Instruction | Operation |
+|---|---|
+| `CONDITION_EGAL` | A == B |
+| `CONDITION_SUPERIEURE` | A > B |
+| `CONDITION_INFERIEURE` | A < B |
+
+Syntax:
+
+```lg-sm
+CONDITION_EGAL @a @b @result
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@a 0
+@b 1
+@result 2
+
+TYPE @a ENTIER
+TYPE @b ENTIER
+TYPE @result BOOLEEN
+
+METTRE @a 10
+METTRE @b 10
+
+CONDITION_EGAL @a @b @result
+```
+
+## 6.3 Boolean operations
+
+| Instruction | Operation |
+|---|---|
+| `BOOLEEN_ET` | A AND B |
+| `BOOLEEN_OU` | A OR B |
+| `BOOLEEN_NON` | NOT A |
+
+Examples:
+
+```lg-sm
+BOOLEEN_ET @a @b @result
+BOOLEEN_OU @a @b @result
+BOOLEEN_NON @a @result
+```
+
+---
+
+# 7. Conditions
+
+LG-SM provides conditional instructions using `SI`, `SINON`, and `FIN`.
+
+## 7.1 SI
+
+`SI` executes a block if the specified Boolean address is true.
+
+Syntax:
+
+```lg-sm
+SI @condition
+
+// Instructions
+
+FIN
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@condition 0
+@text 1
+
+TYPE @condition BOOLEEN
+TYPE @text TEXT
+
+METTRE @condition vrais
+
+SI @condition
+    METTRE @text <The condition is true>
+    AFFICHER @text
+FIN
+```
+
+## 7.2 SINON
+
+`SINON` executes a block if the specified Boolean address is false.
+
+Syntax:
+
+```lg-sm
+SINON @condition
+
+// Instructions
+
+FIN
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@condition 0
+@text 1
+
+TYPE @condition BOOLEEN
+TYPE @text TEXT
+
+METTRE @condition faux
+
+SINON @condition
+    METTRE @text <The condition is false>
+    AFFICHER @text
+FIN
+```
+
+**Note:** `SINON` is an independent inverse-condition instruction, rather than a traditional `else` automatically attached to the preceding `SI`.
+
+Each `FIN` closes the active conditional block or blocks according to the compiler's current nesting counter.
+
+---
+
+# 8. Loops
+
+LG-SM provides an infinite loop using `REPETER` and `FIN_REPETITION`.
+
+Syntax:
+
+```lg-sm
+REPETER
+
+// Instructions
+
+FIN_REPETITION
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@text 0
+TYPE @text TEXT
+
+METTRE @text <Hello>
+
+REPETER
+    AFFICHER @text
+FIN_REPETITION
+```
+
+## 8.1 Breaking a loop
+
+Use `SAUT` to exit the current loop.
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@i 0
+@one 1
+@limit 1
+@condition 2
+
+TYPE @i ENTIER
+TYPE @one ENTIER
+TYPE @limit ENTIER
+TYPE @condition BOOLEEN
+
+METTRE @i 0
+METTRE @one 1
+METTRE @limit 10
+
+REPETER
+
+    CONDITION_SUPERIEURE @i @limit @condition
+
+    SI @condition
+        SAUT
+    FIN
+
+    AFFICHER @i
+
+    AJOUTER @i @one @i
+
+FIN_REPETITION
+```
+
+This example displays integers from 0 to 10.
+
+---
+
+# 9. Functions
+
+Functions allow reusable code blocks to be defined and executed.
+
+## 9.1 Function declaration
+
+Syntax:
+
+```lg-sm
+FONCTION function_name
+
+// Function instructions
+
+RETOUR
+```
+
+Example:
+
+```lg-sm
+FONCTION hello
+
+@text 0
+TYPE @text TEXT
+
+METTRE @text <Hello from a function!>
+AFFICHER @text
+
+RETOUR
+```
+
+The Go generator translates the function into a Go function named `CSM_hello`.
+
+## 9.2 Executing a function
+
+Use `EXECUTER` to call a function.
+
+```lg-sm
+EXECUTION
+
+EXECUTER hello
+```
+
+The generated Go code calls:
+
+```go
+CSM_hello()
+```
+
+## 9.3 Function arguments
+
+LG-SM provides a dedicated argument stack for function arguments.
+
+The argument stack uses:
+
+| Instruction | Description |
+|---|---|
+| `EMPILER_ARGUMENT` | Pushes a memory slot onto the argument stack. |
+| `DEPILER_ARGUMENT` | Retrieves the last argument from the argument stack. |
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@number 0
+
+TYPE @number ENTIER
+METTRE @number 42
+
+EMPILER_ARGUMENT @number
+
+EXECUTER my_function
+
+FONCTION my_function
+
+@result 1
+TYPE @result ENTIER
+
+DEPILER_ARGUMENT @result
+
+AFFICHER @result
+
+RETOUR
+```
+
+This example passes the value through the argument stack.
+
+---
+
+# 10. Stack management
+
+LG-SM has two independent stacks.
+
+## 10.1 Normal stack
+
+The normal stack stores complete memory slots (`RT_MemCase`).
+
+| Instruction | Description |
+|---|---|
+| `EMPILER` | Pushes a memory slot onto the stack. |
+| `DEPILER` | Retrieves the last memory slot. |
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@number 0
+
+TYPE @number ENTIER
+METTRE @number 42
+
+EMPILER @number
+
+METTRE @number 100
+
+DEPILER @number
+
+AFFICHER @number
+```
+
+Output:
+
+```text
+42
+```
+
+## 10.2 Argument stack
+
+The argument stack works similarly but is independent of the normal stack.
+
+```lg-sm
+EMPILER_ARGUMENT @number
+DEPILER_ARGUMENT @number
+```
+
+---
+
+# 11. Character extraction
+
+The `CARATERE` instruction extracts a character from a text using its index.
+
+Syntax:
+
+```lg-sm
+CARATERE indexAddress textAddress resultAddress
+```
+
+The index is zero-based.
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@text 0
+@index 1
+@result 2
+
+TYPE @text TEXT
+TYPE @index ENTIER
+TYPE @result CARATERE
+
+METTRE @text <hello world>
+METTRE @index 1
+
+CARATERE @index @text @result
+
+AFFICHER @result
+```
+
+Output:
+
+```text
+e
+```
+
+The runtime uses the index to retrieve a byte from the text.
+
+---
+
+# 12. Memory copying
+
+The `COPIER` instruction copies the value of one memory address into another.
+
+Syntax:
+
+```lg-sm
+COPIER sourceAddress destinationAddress
+```
+
+Example:
+
+```lg-sm
+EXECUTION
+
+@source 0
+@destination 1
+
+TYPE @source TEXT
+TYPE @destination TEXT
+
+METTRE @source <Hello world>
+
+COPIER @source @destination
+
+AFFICHER @destination
+```
+
+Output:
+
+```text
+Hello world
+```
+
+The current implementation copies the value bytes. It does not automatically copy the type metadata.
+
+---
+
+# 13. Complete instruction reference
+
+## Memory and types
+
+| Instruction | Arguments | Description |
+|---|---|---|
+| `@name` | Address | Declares an address constant. |
+| `TAILLE_MEMOIRE` | Size | Initializes the memory tape. |
+| `TYPE` | Address, Type | Sets the address type. |
+| `METTRE` | Address, Value | Assigns a value. |
+| `CONVERTIRE` | Address, Type | Converts a value. |
+| `ALLOUER` | Address | Marks memory as occupied. |
+| `LIBERER` | Address | Marks memory as free. |
+| `PRO_ADDRESSE_LIBRE` | None | Runtime helper returning a free address. |
+| `COPIER` | Source, Destination | Copies stored bytes. |
+
+## Terminal input and output
+
+| Instruction | Arguments | Description |
+|---|---|---|
+| `AFFICHER` | Address | Prints with newline. |
+| `IMPRIMER` | Address | Prints without newline. |
+| `ENTRER` | Destination address | Reads a full line, including spaces, into a `TEXT` slot. |
+
+## Arithmetic
+
+| Instruction | Arguments |
+|---|---|
+| `AJOUTER` | A, B, Result |
+| `SOUSTRAIRE` | A, B, Result |
+| `MULTIPLIER` | A, B, Result |
+| `DIVISER_ENTIER` | A, B, Result |
+
+## Boolean and comparison
+
+| Instruction | Arguments |
+|---|---|
+| `CONDITION_EGAL` | A, B, Result |
+| `CONDITION_SUPERIEURE` | A, B, Result |
+| `CONDITION_INFERIEURE` | A, B, Result |
+| `BOOLEEN_ET` | A, B, Result |
+| `BOOLEEN_OU` | A, B, Result |
+| `BOOLEEN_NON` | A, Result |
+
+## Control flow
+
+| Instruction | Arguments | Description |
+|---|---|---|
+| `SI` | Condition | Executes if true. |
+| `SINON` | Condition | Executes if false. |
+| `FIN` | None | Closes conditional blocks. |
+| `REPETER` | None | Starts an infinite loop. |
+| `SAUT` | None | Breaks the current loop. |
+| `FIN_REPETITION` | None | Ends a loop. |
+
+## Functions and stacks
+
+| Instruction | Arguments | Description |
+|---|---|---|
+| `FONCTION` | Name | Declares a function. |
+| `EXECUTER` | Name | Calls a function. |
+| `RETOUR` | None | Returns from a function. |
+| `EMPILER` | Address | Pushes onto the normal stack. |
+| `DEPILER` | Address | Pops from the normal stack. |
+| `EMPILER_ARGUMENT` | Address | Pushes onto the argument stack. |
+| `DEPILER_ARGUMENT` | Address | Pops from the argument stack. |
+| `CARATERE` | Index, Text, Result | Extracts a character. |
+
+---
+
+# 14. Runtime implementation
+
+The runtime is written in Go and provides the functions used by generated code.
+
+Some important runtime functions:
+
+| Runtime function | Purpose |
+|---|---|
+| `RT_Make_Mem()` | Initializes memory. |
+| `RT_Set_value()` | Writes bytes into memory. |
+| `RT_Get_value()` | Reads bytes from memory. |
+| `RT_Set_type()` | Sets a memory slot's type. |
+| `RT_GetType()` | Retrieves a memory slot's type. |
+| `RT_Convert()` | Performs type conversion. |
+| `RT_AJOUTER()` | Performs addition. |
+| `RT_SOUSTRAIRE()` | Performs subtraction. |
+| `RT_MULTIPLIER()` | Performs multiplication. |
+| `RT_DIVISER_ENTIER()` | Performs integer division. |
+| `RT_EMPILER()` | Pushes a memory slot. |
+| `RT_DEPILER()` | Pops a memory slot. |
+| `RT_ALLOUER()` | Allocates a slot. |
+| `RT_LIBERER()` | Frees a slot. |
+| `RT_CHARATER()` | Extracts a character. |
+| `RT_ENTRER()` | Reads a line from standard input and stores it without the line ending. |
+
+---
+
+# 15. Compiler limitations and roadmap
+
+LG-SM is under active development.
+
+## Implemented
+
+- [x] Initial compiler
+- [x] Go code generation
+- [x] Runtime implementation
+- [x] Address-based memory
+- [x] Integer type
+- [x] Character type
+- [x] Boolean type
+- [x] Text type
+- [x] Arithmetic operations
+- [x] Boolean operations
+- [x] Conditions
+- [x] Loops
+- [x] Functions
+- [x] Normal stack
+- [x] Argument stack
+- [x] Memory allocation
+- [x] Type conversion
+- [x] Character extraction
+
+## Planned
+
+- [ ] DECIMALE type support
+- [ ] List type support
+- [ ] Floating-point operations
+- [ ] Self-hosting compiler
+
+---
+
+# 16. Design philosophy
+
+LG-SM is designed to be a simple, explicit, and predictable intermediate language.
+
+Its main characteristics are:
+
+1. **Address-oriented:** Variables are accessed through memory addresses rather than traditional variable names.
+2. **Explicit typing:** Memory slots have explicitly assigned types.
+3. **Low-level operations:** Arithmetic, comparisons, memory operations, and control flow are represented by dedicated instructions.
+4. **Compiler-oriented:** Every instruction is designed to be translated into Go.
+5. **Runtime-based:** Complex operations are implemented by the Go runtime rather than directly in the source language.
+
+The main purpose of LG-SM is to provide a bridge between LG-FR and Go, allowing LG-FR to generate a simpler intermediate representation without needing to generate Go code directly.
