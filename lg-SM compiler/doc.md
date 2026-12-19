@@ -761,6 +761,38 @@ RETOUR
 
 This example passes the value through the argument stack.
 
+## 9.4 Calling Go functions with `GOFUNC`
+
+`GOFUNC name` emits the Go call `name()`. Write the exact, case-sensitive function name without parentheses or arguments. Use `EXECUTER name` for LG-SM functions, which compile to `CSM_name()`.
+
+The Go function must be available in the generated program's `package main` and callable without arguments. To provide a new implementation, add a function such as `func MY_ACTION() { ... }` to `out/libs.go`. A Go return value is discarded. The function can exchange data with LG-SM through the runtime.
+
+For example, `INCREMENT` in [out/libs.go](out/libs.go) pops one integer from the argument stack and pushes its successor. The following program retrieves the result and prints `5`.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@n 0
+TYPE @n ENTIER
+METTRE @n 4
+EMPILER_ARGUMENT @n
+GOFUNC INCREMENT
+DEPILER_ARGUMENT @n
+CONVERTIRE @n TEXT
+AFFICHER @n
+```
+
+Save this program as `increment.sm` in the compiler directory. Include the Go library when running the generated code.
+
+```powershell
+.\lg-sm.exe --filename increment.sm --output increment.go
+go run .\out\increment.go .\out\libs.go
+```
+
+Alternatively, [test_go_libs.sm](LG-SM_program/test_go_libs.sm) leaves the result on the argument stack for `EXECUTER AFFICHER_ENTIER`. Run `.\compile.bat LG-SM_program/test_go_libs.sm --Libs` to print `0` and then `1`. The batch script's `--Libs` option includes `libs.go` in the Go build. Passing `--Libs` directly to `lg-sm.exe` instead generates LG-SM library code.
+
+The VS Code extension detects functions in `out/libs.go` and `runtime/runtime.go`. Type `GOFUNC` followed by a space for suggestions. Hover over the function name for its signature and source location, or press **F12** to open its definition.
+
 ---
 
 # 10. Stack management
@@ -967,6 +999,7 @@ The current implementation copies the value bytes. It does not automatically cop
 |---|---|---|
 | `FONCTION` | Name | Declares a function. |
 | `EXECUTER` | Name | Calls a function. |
+| `GOFUNC` | Go function name | Emits a direct Go call with no arguments. |
 | `RETOUR` | None | Returns from a function. |
 | `EMPILER` | Address | Pushes onto the normal stack. |
 | `DEPILER` | Address | Pops from the normal stack. |
@@ -1025,6 +1058,7 @@ LG-SM is under active development.
 - [x] Conditions
 - [x] Loops
 - [x] Functions
+- [x] Direct calls to Go functions (`GOFUNC`)
 - [x] Direct source file imports (`IMPORT`)
 - [x] Normal stack
 - [x] Argument stack

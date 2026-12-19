@@ -59,6 +59,7 @@ const(
 	INSTRUCTION_ENTRER = 37
 	INSTRUCTION_METTRE_LISTE = 38
 	INSTRUCTION_RECUPERER_LISTE = 39
+	INSTRUCTION_GOFUNC = 40
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -99,7 +100,7 @@ var(
 				Type: 0,
 				Value: 0,
 			}
-	baseInst = Instruction{
+	BaseInst = Instruction{
 		Type:0,
 		Args: BaseArgs, 
 	}
@@ -148,6 +149,7 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_ENTRER : return "ENTRER"
 	case INSTRUCTION_RECUPERER_LISTE : return "RECUPERER_LISTE"
 	case INSTRUCTION_METTRE_LISTE: return "METTRE_LISTE"
+	case INSTRUCTION_GOFUNC: return "FONCTION GO"
     default: return "UNKNOWN"
     }
 }
@@ -359,7 +361,7 @@ func line_to_instruction(line string)Instruction{
 	parts := SplitLine(line) // split avec les espace mais pas ceux entre <>
 	
 	if len(parts) == 0 {
-    	return baseInst
+    	return BaseInst
 	}
 	
 	KEYWORD := parts[0]
@@ -371,7 +373,7 @@ func line_to_instruction(line string)Instruction{
 
 		if len(parts) < 2 { // verifie le nombre d'argument
     		fmt.Println("Erreur : argument manquant")
-    		return baseInst
+    		return BaseInst
 		}
 
 
@@ -399,7 +401,7 @@ func line_to_instruction(line string)Instruction{
 
 		if err != nil {
     		fmt.Println("Erreur de conversion :", err)
-    		return baseInst
+    		return BaseInst
 		}
 
 		return Instruction{
@@ -417,7 +419,7 @@ func line_to_instruction(line string)Instruction{
 			},
 		}
     }
-	Type := baseInst.Type
+	Type := BaseInst.Type
 	argumentA := BaseArg
 	argumentB := BaseArg
 	argumentC := BaseArg
@@ -425,7 +427,7 @@ func line_to_instruction(line string)Instruction{
 		case "TYPE":
 			if len(parts) < 3 { // verifie le nombre d'argument
     			fmt.Println("Erreur : argument manquant")
-    			return baseInst
+    			return BaseInst
 			}
 			Type = INSTRUCTION_TYPE
 			argumentA = GetAdress(parts[1])
@@ -434,7 +436,7 @@ func line_to_instruction(line string)Instruction{
 		case "METTRE":
 			if len(parts) < 3 { // verifie le nombre d'argument
     			fmt.Println("Erreur : argument manquant")
-    			return baseInst
+    			return BaseInst
 			}
 			Type = INSTRUCTION_METTRE
 
@@ -443,7 +445,7 @@ func line_to_instruction(line string)Instruction{
 		case "AFFICHER":
 			if len(parts) < 2 { // verifie le nombre d'argument
     			fmt.Println("Erreur : argument manquant")
-    			return baseInst
+    			return BaseInst
 			}
 			Type = INSTRUCTION_AFFICHER
 
@@ -451,7 +453,7 @@ func line_to_instruction(line string)Instruction{
 		case "IMPRIMER":
 			if len(parts) < 2 { // verifie le nombre d'argument
     			fmt.Println("Erreur : argument manquant")
-    			return baseInst
+    			return BaseInst
 			}
 			Type = INSTRUCTION_IMPRIMER
 
@@ -489,7 +491,7 @@ func line_to_instruction(line string)Instruction{
 			
 			if len(parts) < 3{
 				fmt.Println("Erreur : argument manquant")
-				return baseInst	
+				return BaseInst	
 			}
 	
 			argumentA = GetAdress(parts[1])
@@ -499,7 +501,7 @@ func line_to_instruction(line string)Instruction{
 			
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return baseInst	
+				return BaseInst	
 			}
 	
 			argumentA = GetNumber(parts[1])
@@ -510,7 +512,7 @@ func line_to_instruction(line string)Instruction{
 
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
-				return baseInst
+				return BaseInst
 			}
 
 			argumentA = Argument{
@@ -524,7 +526,7 @@ func line_to_instruction(line string)Instruction{
 			
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
-				return baseInst
+				return BaseInst
 			}
 
 			argumentA = Argument{
@@ -536,7 +538,7 @@ func line_to_instruction(line string)Instruction{
 		case "SI":
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
-				return baseInst
+				return BaseInst
 			}
 			Type = INSTRUCTION_SI
 		    argumentA = GetAdress(parts[1])
@@ -545,7 +547,7 @@ func line_to_instruction(line string)Instruction{
 		case "SINON":
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
-				return baseInst
+				return BaseInst
 			}
 			Type = INSTRUCTION_SINON
 		    argumentA = GetAdress(parts[1])
@@ -570,7 +572,7 @@ func line_to_instruction(line string)Instruction{
 			
 			if len(parts) < 3{
 				fmt.Println("Erreur : argument manquant")
-				return baseInst	
+				return BaseInst	
 			}
 	
 			argumentA = GetAdress(parts[1])
@@ -578,7 +580,7 @@ func line_to_instruction(line string)Instruction{
 		case "CONVERTIRE":
 			if len(parts) < 3 { // verifie le nombre d'argument
     			fmt.Println("Erreur : argument manquant")
-    			return baseInst
+    			return BaseInst
 			}
 			Type = INSTRUCTION_CONVERTIRE
 			argumentA = GetAdress(parts[1])
@@ -588,28 +590,28 @@ func line_to_instruction(line string)Instruction{
 		case "EMPILER":
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_EMPILER
 			argumentA = GetAdress(parts[1])
 		case "DEPILER":
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_DEPILER
 			argumentA = GetAdress(parts[1])
 		case "EMPILER_ARGUMENT":
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_EMPILER_ARGUMENT
 			argumentA = GetAdress(parts[1])
 		case "DEPILER_ARGUMENT":
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_DEPILER_ARGUMENT
 			argumentA = GetAdress(parts[1])
@@ -617,14 +619,14 @@ func line_to_instruction(line string)Instruction{
 		case "ALLOUER":
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_ALLOUER
 			argumentA = GetAdress(parts[1])
 		case "LIBERER":
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_LIBERER
 			argumentA = GetAdress(parts[1])
@@ -635,24 +637,38 @@ func line_to_instruction(line string)Instruction{
 
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return  baseInst
+				return  BaseInst
 			}
 			Type = INSTRUCTION_ENTRER
 			argumentA = GetAdress(parts[1])
 		case "METTRE_LISTE":
 			if len(parts) < 4{
 				fmt.Println("Erreur : argument manquant")
-				return baseInst
+				return BaseInst
 			}
 			Type = INSTRUCTION_METTRE_LISTE
 			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
 		case "RECUPERER_LISTE":
 			if len(parts) < 4{
 				fmt.Println("Erreur : argument manquant")
-				return baseInst
+				return BaseInst
 			}
 			Type = INSTRUCTION_RECUPERER_LISTE
 			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+		case "GOFUNC":
+			Type = INSTRUCTION_GOFUNC
+			
+			if len(parts) < 2{
+				fmt.Println("Erreur : arguments manquant")
+				return BaseInst
+			}
+
+			argumentA = Argument{
+				Type: ARGS_TYPE_NAME,
+				Value: parts[1],
+
+			}
+		
 		}
 	
 		

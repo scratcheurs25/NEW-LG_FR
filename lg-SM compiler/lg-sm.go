@@ -15,6 +15,8 @@ type Args struct {
 	FileName string `arg:"--filename,required" help:"input file to compile"`
 	OutName  string `arg:"--output,required" help:"output file"`
 	LogName  string `arg:"--log" help:"compilation log file"`
+	IsLibrary bool `arg:"--Libs" help:"compilation is a library"`
+	NoRuntime bool `arg:"--NoRuntime" help:"compile with no runtime , useful for library"`
 }
 
 var GENERER_CODE = ""
@@ -64,6 +66,13 @@ func main() {
 
 
 	instruction := parser.Parse(string(data))
+
+	if args.IsLibrary{
+		instruction[len(instruction) - 1] = parser.BaseInst
+	}
+	if args.NoRuntime{
+		GENERER_CODE = "package main\n"
+	}
 
 	for i := 0; i < len(instruction); i++ {
 	//	instruction[i].Print(output)

@@ -5,12 +5,20 @@ setlocal
 set "INPUT="
 set "OUTPUT="
 set "NOGO=0"
+set "LIBS=0"
 
 :parse_args
 if "%~1"=="" goto args_done
 
 if "%~1"=="--noGoComp" (
     set "NOGO=1"
+    shift
+    goto parse_args
+)
+
+
+if "%~1"=="--Libs" (
+    set "LIBS=1"
     shift
     goto parse_args
 )
@@ -61,7 +69,14 @@ exit /b 0
 cd out
 
 
-go build -o main.exe "%OUTPUT%"
+if "%LIBS%"=="1" goto libs
+
+go build "%OUTPUT%" 
+goto after
+:libs
+go build "%OUTPUT%" libs.go
+
+:after
 
 if errorlevel 1 (
     echo Erreur de compilation Go

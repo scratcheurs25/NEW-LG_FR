@@ -366,12 +366,16 @@ RT_Afficher(RT_GET_CONST("Print_AFFICHER_ENTIER"))
 RT_LIBERER(RT_GET_CONST("Print_AFFICHER_ENTIER"))
 return 1
 }
+//non valid line
 func main(){
 RT_Make_Mem(1024)
-RT_Const_maker("nombre", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("nombre"))
-RT_Set_type(RT_GET_CONST("nombre"),1)
-RT_Set_value(RT_GET_CONST("nombre"),RT_Int_to_byte(int64(10)))
-RT_EMPILER_ARGUMENT(RT_GET_CONST("nombre"))
+RT_Const_maker("valeur", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("valeur"))
+RT_Set_type(RT_GET_CONST("valeur"),1)
+RT_Set_value(RT_GET_CONST("valeur"),RT_Int_to_byte(int64(0)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("valeur"))
+CSM_AFFICHER_ENTIER()
+RT_EMPILER_ARGUMENT(RT_GET_CONST("valeur"))
+INCREMENT()
 CSM_AFFICHER_ENTIER()
 }

@@ -295,8 +295,16 @@ func Transform(instrution parser.Instruction) string{
 			argsC := instrution.Args[2]
 
 			return "RT_Get_List_Element("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+")\n"
-			}	
+		case parser.INSTRUCTION_GOFUNC:
+			name , ok := instrution.Args[0].Value.(string)
 
+			if !ok{
+				fmt.Println("invalide Fonction Name")
+			}
+
+			return name + "()\n"
+			}	
+			
 
 	return "//non valid line\n"
 }
