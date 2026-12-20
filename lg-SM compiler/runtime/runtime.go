@@ -244,6 +244,48 @@ func RT_CHARATER(Which int , Where int , Target int){
 	RT_Set_value(Target, []byte{a})
 }
 
+func RT_LONGEUR(address int,target int){
+	RT_Verify_Tape(address)
+	RT_Verify_Tape(target)
+
+	if RT_GetType(address) != TYPE_TEXT{
+		RT_MakeError("impossible de lire la longeure d'autre chose que de TEXT")
+	}
+
+	if RT_GetType(target) != TYPE_ENTIER{
+		RT_MakeError("dans un longeur , la sible doir être un ENTIER")
+	}
+
+	RT_Set_value(target , RT_Int_to_byte(int64(len(RT_Get_value(address))))) // oui il y a 5 )
+
+}
+
+func RT_PORTION_TEXT(address int, debut_index_address int , fin_index_address int , target int){
+
+	RT_Verify_Tape(address)
+	RT_Verify_Tape(debut_index_address)
+	RT_Verify_Tape(fin_index_address)
+	RT_Verify_Tape(target)
+
+	if RT_GetType(address) != TYPE_TEXT{
+		RT_MakeError("impossible de recuperer la portion d'une valeur qui est pas un text")
+	}
+
+	if RT_GetType(debut_index_address) != TYPE_ENTIER || RT_GetType(fin_index_address) != TYPE_ENTIER{
+		RT_MakeError("impossible de recuperer la portion qui on comme limitation des valeur non ENTIERE")
+	}
+
+	if RT_GetType(target) != TYPE_TEXT{
+		RT_MakeError("impossible de stocker la portion dans une valeur non TEXT")
+	}
+	debut := RT_Byte_to_int(RT_Get_value(debut_index_address))
+	fin := RT_Byte_to_int(RT_Get_value(fin_index_address))
+
+	RT_Set_value(target, RT_Get_value(address)[debut:fin])
+
+
+}
+
 func RT_Set_List_Element(address int,index_address int,value_address int){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(index_address)
@@ -377,6 +419,10 @@ func RT_CONDITION_EGAL(valeurA int , valeurB int, sortie int){
 			a:= RT_Byte_to_string(RT_Get_value(valeurA))
 			b:= RT_Byte_to_string(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a == b))
+		case TYPE_CHARATER:
+			a := RT_Get_value(valeurA)[0]
+			b := RT_Get_value(valeurB)[0]
+			RT_Set_value(sortie, RT_Bool_to_byte(a == b))
 		}
 	}else{
 		RT_MakeError("imposible de comparer deux type different")

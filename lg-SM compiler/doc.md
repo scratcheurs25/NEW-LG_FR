@@ -486,6 +486,8 @@ EFFACER @contenu
 
 `IMPRIMER` displays the contents without adding a newline. Clearing `@contenu` leaves `test.txt` unchanged. The program stops with a runtime error if either slot has the wrong type or the file cannot be read.
 
+For example, [test_file.sm](LG-SM_program/test_file.sm) reads `test.txt`, displays its contents and uses `PORTION` to extract bytes 19 through 29. The file must contain at least 30 bytes.
+
 ## 5.4 Writing a file with `ECRIRE`
 
 `ECRIRE @chemin @contenu` writes the contents of the second slot to the path in the first slot. Both slots must have type `TEXT`. The instruction creates the file if it is missing. **If the file already exists, the entire previous contents are overwritten.** Writing empty text leaves a zero-byte file.
@@ -504,7 +506,7 @@ ECRIRE @chemin @contenu
 
 The file contains exactly `Bonjour LG-SM`, with no added newline. Relative paths start in the running program's working directory. With `compile.bat`, the example writes to `out/message.txt`. The parent directory must already exist. A wrong slot type or a failed write stops the program with a runtime error.
 
-To append text, [test_file.sm](LG-SM_program/test_file.sm) reads and displays `test.txt`, uses `FUSIONER @text @b @text` to append the text in `@b`, then writes the combined text back with `ECRIRE`. Use a disposable file for that example.
+To append text, read the file with `LIRE @a @text`, use `FUSIONER @text @b @text` to append the text in `@b`, then write the combined text back with `ECRIRE @a @text`.
 
 ---
 
@@ -989,6 +991,53 @@ AFFICHER @message
 
 The program prints `Bonjour, Alice`. The space after the comma comes from the first text. The destination can be either source. For example, `FUSIONER @debut @fin @debut` appends the second text to the first in place.
 
+## 11.3 Counting bytes with `LONGUEUR`
+
+`LONGUEUR @texte @taille` counts the bytes in the `TEXT` slot `@texte` and stores the count in the `ENTIER` slot `@taille`. An empty text has length `0`. The runtime stops with an error if either slot has the wrong type.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 2
+@texte 0
+@taille 1
+TYPE @texte TEXT
+TYPE @taille ENTIER
+METTRE @texte <café>
+LONGUEUR @texte @taille
+CONVERTIRE @taille TEXT
+AFFICHER @taille
+```
+
+The program prints `5`. In UTF-8, `c`, `a` and `f` take one byte each and `é` takes two. When using `CARATERE`, start at index `0` and stop before the index reaches the byte count.
+
+## 11.4 Extracting part of a text with `PORTION`
+
+`PORTION @texte @debut @fin @resultat` stores a range of bytes from `@texte` in `@resultat`. All four arguments are addresses. The source and destination must have type `TEXT`. The two index slots must have type `ENTIER`.
+
+Byte indices start at zero. **The start is included and the end is excluded.** The result contains exactly `fin - debut` bytes. Equal indices give an empty text.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 4
+@texte 0
+@debut 1
+@fin 2
+@resultat 3
+TYPE @texte TEXT
+TYPE @debut ENTIER
+TYPE @fin ENTIER
+TYPE @resultat TEXT
+METTRE @texte <Un café chaud>
+METTRE @debut 3
+METTRE @fin 8
+PORTION @texte @debut @fin @resultat
+AFFICHER @resultat
+```
+
+The program prints `café`. The letter `c` starts at byte 3, `é` occupies bytes 6 and 7 in UTF-8, and the space at byte 8 is excluded. Choose both indices at character boundaries to keep the result valid UTF-8.
+
+Keep `0 <= debut <= fin <= byte length`. Invalid indices can stop the program. To extract everything from `@debut` to the end, replace `METTRE @fin 8` with `LONGUEUR @texte @fin`.
+
 ---
 
 # 12. Memory copying
@@ -1112,8 +1161,15 @@ The current implementation copies the value bytes. It does not automatically cop
 | `DEPILER` | Address | Pops from the normal stack. |
 | `EMPILER_ARGUMENT` | Address | Pushes onto the argument stack. |
 | `DEPILER_ARGUMENT` | Address | Pops from the argument stack. |
+
+## Text operations
+
+| Instruction | Arguments | Description |
+|---|---|---|
 | `CARATERE` | Index, Text, Result | Extracts a character. |
 | `FUSIONER` | First text, Second text, Destination | Joins two texts without a separator. All three addresses must refer to `TEXT` slots. |
+| `LONGUEUR` | Text, Destination | Stores the byte count of a `TEXT` slot in an `ENTIER` slot. |
+| `PORTION` | Text, Start, End, Destination | Extracts bytes from the start index up to but excluding the end index. |
 
 ---
 
@@ -1146,6 +1202,8 @@ Some important runtime functions:
 | `RT_ECRIRE_FICHIER()` | Writes the second slot's bytes to the file named in the first slot. |
 | `RT_CHARATER()` | Extracts a character. |
 | `RT_FUSION_TEXT()` | Concatenates two texts and stores the result in the destination slot. |
+| `RT_LONGEUR()` | Counts the bytes in a text and stores the result as an integer. |
+| `RT_PORTION_TEXT()` | Stores the byte range `[start, end)` of a text in the destination slot. |
 | `RT_ENTRER()` | Reads a line from standard input and stores it without the line ending. |
 
 ---
@@ -1182,6 +1240,8 @@ LG-SM is under active development.
 - [x] Type conversion
 - [x] Character extraction
 - [x] Text concatenation (`FUSIONER`)
+- [x] Text length in bytes (`LONGUEUR`)
+- [x] Text extraction by byte range (`PORTION`)
 
 ## Planned
 

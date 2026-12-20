@@ -321,7 +321,16 @@ func Transform(instrution parser.Instruction) string{
 			argsC := instrution.Args[2]
 
 			return "RT_FUSION_TEXT("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+")\n"
-
+		case parser.INSTRUCTION_LONGUEUR:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			return "RT_LONGEUR("+ADDRESS(argsA)+","+ADDRESS(argsB)+")\n"
+		case parser.INSTRUCTION_PORTION:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			argsC := instrution.Args[2]
+			argsD := instrution.Args[3]
+			return "RT_PORTION_TEXT("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+","+ADDRESS(argsD)+")\n"
 		}
 
 

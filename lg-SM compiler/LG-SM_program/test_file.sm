@@ -18,16 +18,33 @@ AFFICHER @text
 @b PRO_ADDRESSE_LIBRE
 ALLOUER @b
 TYPE @b TEXT
-METTRE @b <\nceci montre que ca marche\ntest deux ligne>
 
-FUSIONER @text @b @text
-ECRIRE @a @text
+@19 PRO_ADDRESSE_LIBRE
+ALLOUER @19
+@30 PRO_ADDRESSE_LIBRE
+ALLOUER @30
+TYPE @19 ENTIER
+TYPE @30 ENTIER
+METTRE @19 19
+METTRE @30 30
 
+
+PORTION @text @19 @30 @b
+AFFICHER @b
+
+
+TYPE @19 NULL
+TYPE @30 NULL
 TYPE @a NULL // suprime la valeur du type
 TYPE @text NULL
+TYPE @b NULL
 
 EFFACER @a
 EFFACER @text
+EFFACER @b
+EFFACER @19
+EFFACER @30
 
 LIBERER @a
 LIBERER @text
+LIBERER @b
