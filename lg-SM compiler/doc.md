@@ -197,12 +197,13 @@ This stores the result of `RT_PRO_ADDRESSE_LIBRE()` as a constant.
 
 ## 3.4 Allocating and freeing memory
 
-The runtime provides two instructions:
+The following instructions manage slot allocation.
 
 | Instruction | Description |
 |---|---|
 | `ALLOUER` | Marks an address as occupied. |
-| `LIBERER` | Marks an address as available. |
+| `LIBERER` | Marks an address as available and keeps its type and value. |
+| `LIBERATION` | Frees the slot, sets its type to `NULL` and clears its value. |
 
 Example:
 
@@ -238,6 +239,30 @@ LIBERER @message
 ```
 
 `AFFICHER` prints a blank line. The slot stays allocated until `LIBERER`. If the slot contains a file path, `EFFACER` clears the path in memory and leaves the file on disk untouched.
+
+## 3.6 Freeing and resetting a slot with `LIBERATION`
+
+`LIBERATION @address` takes one named or numeric address. It frees the slot, sets its type to `NULL` and clears its stored bytes. Use `LIBERER` alone to keep the type and value.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@message 0
+ALLOUER @message
+TYPE @message TEXT
+METTRE @message <Bonjour>
+LIBERATION @message
+```
+
+The last line is equivalent to the following three instructions.
+
+```lg-sm
+LIBERER @message
+TYPE @message NULL
+EFFACER @message
+```
+
+The name `@message` still refers to address `0`. The next call to `PRO_ADDRESSE_LIBRE` can reuse this slot.
 
 ---
 
@@ -1097,6 +1122,7 @@ The current implementation copies the value bytes. It does not automatically cop
 | `CONVERTIRE` | Address, Type | Converts a value. |
 | `ALLOUER` | Address | Marks memory as occupied. |
 | `LIBERER` | Address | Marks memory as free. |
+| `LIBERATION` | Address | Frees the slot, resets its type to `NULL` and clears its stored bytes. |
 | `EFFACER` | Address | Clears the stored bytes and preserves the type and allocation status. |
 | `PRO_ADDRESSE_LIBRE` | None | Runtime helper returning a free address. |
 | `COPIER` | Source, Destination | Copies stored bytes. |
@@ -1197,6 +1223,7 @@ Some important runtime functions:
 | `RT_DEPILER()` | Pops a memory slot. |
 | `RT_ALLOUER()` | Allocates a slot. |
 | `RT_LIBERER()` | Frees a slot. |
+| `RT_LIBERATION()` | Frees a slot, resets its type to `NULL` and clears its value. |
 | `RT_EFFACER()` | Clears the contents of a memory slot. |
 | `RT_LIRE_FICHIER()` | Reads the file named in the first slot into the second slot. |
 | `RT_ECRIRE_FICHIER()` | Writes the second slot's bytes to the file named in the first slot. |
@@ -1235,6 +1262,7 @@ LG-SM is under active development.
 - [x] Argument stack
 - [x] Memory allocation
 - [x] Clearing memory slots (`EFFACER`)
+- [x] Freeing and resetting memory slots (`LIBERATION`)
 - [x] Reading files (`LIRE`)
 - [x] Creating and overwriting files (`ECRIRE`)
 - [x] Type conversion

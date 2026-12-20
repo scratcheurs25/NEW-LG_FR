@@ -66,6 +66,7 @@ const(
 	INSTRUCTION_FUSIONER = 44
 	INSTRUCTION_LONGUEUR = 45
 	INSTRUCTION_PORTION = 46
+	INSTRUCTION_LIBERATION = 47
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -166,6 +167,7 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_FUSIONER : return "FUSIONER"
 	case INSTRUCTION_LONGUEUR : return "LONGEUR"
 	case INSTRUCTION_PORTION: return "PORTION"
+	case INSTRUCTION_LIBERATION : return "LIBERATION"
     default: return "UNKNOWN"
     }
 }
@@ -742,6 +744,13 @@ func line_to_instruction(line string)Instruction{
 			argumentB = GetAdress(parts[2])
 			argumentC = GetAdress(parts[3])
 			argumentD = GetAdress(parts[4])
+		case "LIBERATION":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return BaseInst
+			}
+			Type = INSTRUCTION_LIBERATION
+			argumentA = GetAdress(parts[1])
 		}
 
 

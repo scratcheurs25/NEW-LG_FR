@@ -331,6 +331,10 @@ func Transform(instrution parser.Instruction) string{
 			argsC := instrution.Args[2]
 			argsD := instrution.Args[3]
 			return "RT_PORTION_TEXT("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+","+ADDRESS(argsD)+")\n"
+		case parser.INSTRUCTION_LIBERATION:
+			argsA := instrution.Args[0]
+
+			return "RT_LIBERATION("+ADDRESS(argsA)+")\n"
 		}
 
 

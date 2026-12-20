@@ -501,6 +501,15 @@ func RT_copy(addressA int,addressB int){
 	RT_Verify_Tape(addressB)
 	RT_Set_value(addressB,RT_Get_value(addressA))
 }
+
+func RT_LIBERATION(address int){ //libere et reinitialise la case
+	RT_Verify_Tape(address)
+
+	RT_LIBERER(address)
+	RT_Set_type(address, TYPE_NULL)
+	RT_EFFACER(address)
+}
+
 func RT_ALLOUER(address int){
 	RT_Verify_Tape(address)
 	RT_Allouer[address] = true

@@ -1,0 +1,94 @@
+FONCTION QUOTE
+
+@Q_source PRO_ADDRESSE_LIBRE
+ALLOUER @Q_source
+DEPILER_ARGUMENT @Q_source
+
+@Q_resultat PRO_ADDRESSE_LIBRE
+ALLOUER @Q_resultat
+TYPE @Q_resultat TEXT
+METTRE @Q_resultat <">
+
+@Q_guillemet PRO_ADDRESSE_LIBRE
+ALLOUER @Q_guillemet
+TYPE @Q_guillemet TEXT
+METTRE @Q_guillemet <">
+
+@Q_slash PRO_ADDRESSE_LIBRE
+ALLOUER @Q_slash
+TYPE @Q_slash TEXT
+METTRE @Q_slash <\>
+
+@Q_taille PRO_ADDRESSE_LIBRE
+ALLOUER @Q_taille
+TYPE @Q_taille ENTIER
+LONGUEUR @Q_source @Q_taille
+
+@Q_index PRO_ADDRESSE_LIBRE
+ALLOUER @Q_index
+TYPE @Q_index ENTIER
+METTRE @Q_index 0
+
+@Q_fin PRO_ADDRESSE_LIBRE
+ALLOUER @Q_fin
+TYPE @Q_fin ENTIER
+
+@Q_un PRO_ADDRESSE_LIBRE
+ALLOUER @Q_un
+TYPE @Q_un ENTIER
+METTRE @Q_un 1
+
+@Q_octet PRO_ADDRESSE_LIBRE
+ALLOUER @Q_octet
+TYPE @Q_octet TEXT
+
+@Q_test PRO_ADDRESSE_LIBRE
+ALLOUER @Q_test
+TYPE @Q_test BOOLEEN
+
+REPETER
+
+    CONDITION_EGAL @Q_index @Q_taille @Q_test
+    SI @Q_test
+        SAUT
+    FIN
+
+    AJOUTER @Q_index @Q_un @Q_fin
+    PORTION @Q_source @Q_index @Q_fin @Q_octet
+
+    // Si guillemet
+    CONDITION_EGAL @Q_octet @Q_guillemet @Q_test
+    SI @Q_test
+        FUSIONER @Q_resultat @Q_slash @Q_resultat
+    FIN
+
+    // Si antislash
+    CONDITION_EGAL @Q_octet @Q_slash @Q_test
+    SI @Q_test
+        FUSIONER @Q_resultat @Q_slash @Q_resultat
+    FIN
+
+    // Ajouter l'octet
+    FUSIONER @Q_resultat @Q_octet @Q_resultat
+
+    AJOUTER @Q_index @Q_un @Q_index
+
+FIN_REPETITION
+
+// Fermer les guillemets
+FUSIONER @Q_resultat @Q_guillemet @Q_resultat
+
+EMPILER_ARGUMENT @Q_resultat
+
+LIBERATION @Q_source
+LIBERATION @Q_resultat
+LIBERATION @Q_guillemet
+LIBERATION @Q_slash
+LIBERATION @Q_taille
+LIBERATION @Q_index
+LIBERATION @Q_fin
+LIBERATION @Q_un
+LIBERATION @Q_octet
+LIBERATION @Q_test
+
+RETOUR
