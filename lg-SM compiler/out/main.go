@@ -13,7 +13,7 @@ import (
 // this is the lg-sm runtime
 // lg-sm is compile to Golang
 type RT_MemCase struct{
-	storageType int8 
+	storageType int8
 	value []byte
 }
 type RT_Error struct{
@@ -42,7 +42,7 @@ func RT_Make_Mem(size int16){
 func RT_Const_maker(name string,value int){
     RT_CONST_VAR[name] = value
 }
-	
+
 func RT_GET_CONST(name string)  int{
 	return RT_CONST_VAR[name]
 }
@@ -78,7 +78,7 @@ func RT_Get_value(address int) []byte{
 }
 func RT_Convert(address int, Type int8){
 	RT_Verify_Tape(address)
-	var value []byte 
+	var value []byte
 	switch RT_GetType(address) {
 	case TYPE_NULL:
 		RT_MakeError("le type NULL ne peux pas être utiliser dans un CONVERTIRE")
@@ -111,7 +111,7 @@ func RT_Convert_from_TEXT(address int,Type int8) []byte {
 			RT_MakeError("le type NULL ne peux pas être utiliser dans un CONVERTIRE")
 		case TYPE_CHARATER:
 			final = []byte{}
-			final =	append(final, RT_Byte_to_string(RT_Get_value(address))[0]) 
+			final =	append(final, RT_Byte_to_string(RT_Get_value(address))[0])
 			RT_Set_type(address,TYPE_CHARATER)
 		case TYPE_ENTIER:
 			final = []byte{}
@@ -171,6 +171,29 @@ func RT_Convert_from_ENTIER(address int,Type int8) []byte {
 	}
 	return final
 }
+
+func RT_EFFACER(address int){
+	RT_Verify_Tape(address)
+
+	RT_Set_value(address, []byte{})
+}
+
+func RT_LIRE_FICHIER(address int, traget int){
+	RT_Verify_Tape(address)
+	RT_Verify_Tape(traget)
+
+	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(traget) == TYPE_TEXT){
+		RT_MakeError("LIRE un fichier dois utiliser deux TYPE text")
+	}
+	file , err := os.ReadFile(RT_Byte_to_string(RT_Get_value(address)))
+	if err != nil{
+		RT_MakeError("imposible de lire un fichier inexistant")
+	}
+	RT_Set_value(traget, file)
+}
+
+
+
 func RT_ENTRER(address int){
 	RT_Verify_Tape(address)
 	if RT_GetType(address) != TYPE_TEXT{
@@ -182,7 +205,7 @@ func RT_ENTRER(address int){
 		panic(err)
 	}
 	a = strings.TrimSuffix(a , "\n") // retire le saut de ligne
-	a = strings.TrimSuffix(a , "\r") // retire le saut de ligne mais autre 
+	a = strings.TrimSuffix(a , "\r") // retire le saut de ligne mais autre
 
 	RT_Set_value(address,RT_String_to_byte(a))
 }
@@ -191,23 +214,23 @@ func RT_CHARATER(Which int , Where int , Target int){
 	RT_Verify_Tape(Which)
 	RT_Verify_Tape(Where)
 	RT_Verify_Tape(Target)
-	a:= RT_Byte_to_string(RT_Get_value(Where))[RT_Byte_to_int(RT_Get_value(Which))] 
+	a:= RT_Byte_to_string(RT_Get_value(Where))[RT_Byte_to_int(RT_Get_value(Which))]
 	RT_Set_type(Target,TYPE_CHARATER)
-	RT_Set_value(Target, []byte{a})	
+	RT_Set_value(Target, []byte{a})
 }
 
 func RT_Set_List_Element(address int,index_address int,value_address int){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(index_address)
 	RT_Verify_Tape(value_address)
-	
-	
+
+
 	data := RT_Get_value(address)
 	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(data) - 1{
 		data = append(data, byte(0))
 	}
 
-	data[int(RT_Byte_to_int(RT_Get_value(index_address)))] = RT_Get_value(value_address)[0] 
+	data[int(RT_Byte_to_int(RT_Get_value(index_address)))] = RT_Get_value(value_address)[0]
 
 	RT_Set_value(address,data)
 }
@@ -215,19 +238,19 @@ func RT_Get_List_Element(address int,index_address int,target int){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(index_address)
 	RT_Verify_Tape(target)
-	
+
 	data := RT_Get_value(address)[RT_Get_value(index_address)[0]]
 
 	RT_Set_value(target, []byte{data})
 }
 
 func RT_Int_to_byte(value int64) []byte{
-	
+
 	buffer := make([]byte, 8)
-	// I don't know what is a Uint64 
+	// I don't know what is a Uint64
 	binary.LittleEndian.PutUint64(buffer, uint64(value))
 	return buffer
-} 
+}
 func RT_String_to_byte(value string) []byte{
  	return []byte(value) //this is realy easy
 }
@@ -329,7 +352,7 @@ func RT_CONDITION_EGAL(valeurA int , valeurB int, sortie int){
 			a:= RT_Byte_to_string(RT_Get_value(valeurA))
 			b:= RT_Byte_to_string(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a == b))
-		}		
+		}
 	}else{
 		RT_MakeError("imposible de comparer deux type different")
 	}
@@ -344,7 +367,7 @@ func RT_CONDITION_SUPERIEURE(valeurA int , valeurB int, sortie int){
 			a:= RT_Byte_to_int(RT_Get_value(valeurA))
 			b:= RT_Byte_to_int(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a > b))
-		}		
+		}
 	}
 }
 func RT_CONDITION_INFERIEURE(valeurA int , valeurB int, sortie int){
@@ -357,7 +380,7 @@ func RT_CONDITION_INFERIEURE(valeurA int , valeurB int, sortie int){
 			a:= RT_Byte_to_int(RT_Get_value(valeurA))
 			b:= RT_Byte_to_int(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a < b))
-		}		
+		}
 	}
 }
 func RT_IMPRIMER(address int){
@@ -372,7 +395,7 @@ func RT_POP(list *[]RT_MemCase) RT_MemCase {
     last := (*list)[len(*list)-1]
     *list = (*list)[:len(*list)-1]
     return last
-}	
+}
 func RT_EMPILER_ARGUMENT(address int){
 	RT_Verify_Tape(address)
 	a:= RT_GET_CASE(address)
@@ -381,7 +404,7 @@ func RT_EMPILER_ARGUMENT(address int){
 func RT_DEPILER_ARGUMENT(address int){
 	RT_Verify_Tape(address)
 	a:= RT_POP(&RT_ARG_STACK)
-	RT_SET_CASE(address,a)	
+	RT_SET_CASE(address,a)
 }
 func RT_EMPILER(address int){
 	RT_Verify_Tape(address)
@@ -391,7 +414,7 @@ func RT_EMPILER(address int){
 func RT_DEPILER(address int){
 	RT_Verify_Tape(address)
 	a:= RT_POP(&RT_STACK)
-	RT_SET_CASE(address,a)	
+	RT_SET_CASE(address,a)
 }
 func RT_PRO_ADDRESSE_LIBRE() int {
     for i, v := range RT_Allouer {
@@ -426,55 +449,19 @@ func RT_test_SINON(address int)bool{
 
 
 
-func CSM_ENTRER()int{
-RT_Const_maker("inter", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("inter"))
-RT_Set_type(RT_GET_CONST("inter"),4)
-RT_ENTRER(RT_GET_CONST("inter"))
-RT_Convert(RT_GET_CONST("inter"),1)
-RT_EMPILER(RT_GET_CONST("inter"))
-RT_Set_value(RT_GET_CONST("inter"),RT_Int_to_byte(int64(0)))
-RT_LIBERER(RT_GET_CONST("inter"))
-return 1
-}
 func main(){
-RT_Make_Mem(100)
-RT_Const_maker("entrer1", 0)
-RT_Set_type(RT_GET_CONST("entrer1"),1)
-RT_Const_maker("entrer2", 1)
-RT_Set_type(RT_GET_CONST("entrer2"),1)
-RT_ALLOUER(RT_GET_CONST("entrer1"))
-RT_ALLOUER(RT_GET_CONST("entrer2"))
-CSM_ENTRER()
-RT_DEPILER(RT_GET_CONST("entrer1"))
-CSM_ENTRER()
-RT_DEPILER(RT_GET_CONST("entrer2"))
-RT_Const_maker("index", 2)
-RT_ALLOUER(RT_GET_CONST("index"))
-RT_Set_type(RT_GET_CONST("index"),1)
-RT_Const_maker("result", 3)
-RT_ALLOUER(RT_GET_CONST("result"))
-RT_Set_type(RT_GET_CONST("result"),1)
-RT_Set_value(RT_GET_CONST("result"),RT_Int_to_byte(int64(1)))
-for (true){
-RT_Const_maker("un", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("un"))
-RT_Set_type(RT_GET_CONST("un"),1)
-RT_Set_value(RT_GET_CONST("un"),RT_Int_to_byte(int64(1)))
-RT_MULTIPLIER(RT_GET_CONST("result"),RT_GET_CONST("entrer1"),RT_GET_CONST("result"))
-RT_AJOUTER(RT_GET_CONST("index"),RT_GET_CONST("un"),RT_GET_CONST("index"))
-RT_LIBERER(RT_GET_CONST("un"))
-RT_Const_maker("egal", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("egal"))
-RT_Set_type(RT_GET_CONST("egal"),3)
-RT_Set_value(RT_GET_CONST("egal"),RT_Bool_to_byte(false))
-RT_CONDITION_EGAL(RT_GET_CONST("index"),RT_GET_CONST("entrer2"),RT_GET_CONST("egal"))
-if RT_test_SI(RT_GET_CONST("egal")){
-RT_LIBERER(RT_GET_CONST("egal"))
-break;
-}
-RT_LIBERER(RT_GET_CONST("egal"))
-}
-RT_Convert(RT_GET_CONST("result"),4)
-RT_Afficher(RT_GET_CONST("result"))
+RT_Make_Mem(1024)
+RT_Const_maker("a", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("a"))
+RT_Set_type(RT_GET_CONST("a"),4)
+RT_Set_value(RT_GET_CONST("a"),RT_String_to_byte("test.txt"))
+RT_Const_maker("text", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("text"))
+RT_Set_type(RT_GET_CONST("text"),4)
+RT_LIRE_FICHIER(RT_GET_CONST("a"),RT_GET_CONST("text"))
+RT_Afficher(RT_GET_CONST("text"))
+RT_EFFACER(RT_GET_CONST("a"))
+RT_EFFACER(RT_GET_CONST("text"))
+RT_LIBERER(RT_GET_CONST("a"))
+RT_LIBERER(RT_GET_CONST("text"))
 }

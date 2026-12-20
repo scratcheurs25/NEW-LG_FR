@@ -221,6 +221,24 @@ LIBERER @variable
 
 **Important:** The allocation system currently tracks occupancy separately from the memory tape. `ALLOUER` and `LIBERER` do not automatically initialize or erase the stored value.
 
+## 3.5 Clearing a memory slot with `EFFACER`
+
+`EFFACER @address` replaces the stored value with an empty sequence of bytes. It preserves the slot's type, name and allocation status. It works with any slot type. To set an integer to zero, use `METTRE @address 0`.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@message 0
+ALLOUER @message
+TYPE @message TEXT
+METTRE @message <Bonjour>
+EFFACER @message
+AFFICHER @message
+LIBERER @message
+```
+
+`AFFICHER` prints a blank line. The slot stays allocated until `LIBERER`. If the slot contains a file path, `EFFACER` clears the path in memory and leaves the file on disk untouched.
+
 ---
 
 # 4. Type system
@@ -233,6 +251,7 @@ The `TYPE` instruction associates a memory address with a type.
 
 | LG-SM type | Go equivalent | Runtime constant |
 |---|---|---|
+| `NULL` | Unset slot type | `TYPE_NULL` (0) |
 | `ENTIER` | `int64` | `TYPE_ENTIER` |
 | `CARATERE` | `byte` | `TYPE_CHARATER` |
 | `BOOLEEN` | `bool` | `TYPE_BOOLEEN` |
@@ -257,6 +276,25 @@ EXECUTION
 @number 0
 TYPE @number ENTIER
 ```
+
+### Resetting a slot's type with `NULL`
+
+Every new memory slot starts with type `NULL`. Use `TYPE @message NULL` to remove its current type. The stored bytes, address name and allocation status stay unchanged.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@message 0
+TYPE @message TEXT
+METTRE @message <Bonjour>
+TYPE @message NULL
+TYPE @message TEXT
+AFFICHER @message
+```
+
+The program prints `Bonjour` because restoring `TEXT` makes the original bytes available as text again. To clear the bytes, use `EFFACER @message`. To make the slot available for allocation, use `LIBERER @message`.
+
+`NULL` is a type marker. It cannot be assigned as a literal with `METTRE`. Use `METTRE @message <NULL>` to store the four letters as text.
 
 ## 4.3 Assigning values
 
@@ -301,6 +339,8 @@ METTRE @boolean vrais
 ## 4.4 Type conversion
 
 The `CONVERTIRE` instruction changes the type of a memory address.
+
+Conversions to or from `NULL` are unsupported. Use `TYPE` to reset the type or assign a type to an untyped slot.
 
 Syntax:
 
@@ -374,7 +414,7 @@ AFFICHER @result
 
 ---
 
-# 5. Terminal input and output
+# 5. Input and output
 
 ## 5.1 Displaying values
 
@@ -424,6 +464,27 @@ AFFICHER @nom
 Type `Alice Martin` and press **Enter**. The program prints `Alice Martin`. No quotes or angle brackets are needed.
 
 The runtime removes the line ending (`LF` or `CRLF`) and preserves leading, repeated and trailing spaces. Pressing **Enter** on an empty line stores an empty string. Each call reads the next line. If the input ends without a final newline, the last line is still stored.
+
+## 5.3 Reading a file with `LIRE`
+
+`LIRE @path @destination` reads an entire file at runtime. Both addresses must have type `TEXT`. The first holds the file path, including any extension. The second receives the file contents, replacing its previous value. Spaces and line endings are preserved. An empty file produces empty text.
+
+Relative paths start in the running program's working directory. When using `compile.bat`, place `test.txt` in `out` because the script runs the program there.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 2
+@chemin 0
+@contenu 1
+TYPE @chemin TEXT
+TYPE @contenu TEXT
+METTRE @chemin <test.txt>
+LIRE @chemin @contenu
+IMPRIMER @contenu
+EFFACER @contenu
+```
+
+`IMPRIMER` displays the contents without adding a newline. Clearing `@contenu` leaves `test.txt` unchanged. The program stops with a runtime error if either slot has the wrong type or the file cannot be read. See [test_file.sm](LG-SM_program/test_file.sm) for an example using automatic allocation.
 
 ---
 
@@ -939,11 +1000,12 @@ The current implementation copies the value bytes. It does not automatically cop
 |---|---|---|
 | `@name` | Address | Declares an address constant. |
 | `TAILLE_MEMOIRE` | Size | Initializes the memory tape. |
-| `TYPE` | Address, Type | Sets the address type. |
+| `TYPE` | Address, Type | Sets the slot type. `TYPE @address NULL` resets it while preserving the bytes and allocation status. |
 | `METTRE` | Address, Value | Assigns a value. |
 | `CONVERTIRE` | Address, Type | Converts a value. |
 | `ALLOUER` | Address | Marks memory as occupied. |
 | `LIBERER` | Address | Marks memory as free. |
+| `EFFACER` | Address | Clears the stored bytes and preserves the type and allocation status. |
 | `PRO_ADDRESSE_LIBRE` | None | Runtime helper returning a free address. |
 | `COPIER` | Source, Destination | Copies stored bytes. |
 
@@ -954,13 +1016,14 @@ The current implementation copies the value bytes. It does not automatically cop
 | `METTRE_LISTE` | List, Index, Value | Writes one byte and grows the list if needed. |
 | `RECUPERER_LISTE` | List, Index, Destination | Reads one byte from an existing position. |
 
-## Terminal input and output
+## Input and output
 
 | Instruction | Arguments | Description |
 |---|---|---|
 | `AFFICHER` | Address | Prints with newline. |
 | `IMPRIMER` | Address | Prints without newline. |
 | `ENTRER` | Destination address | Reads a full line, including spaces, into a `TEXT` slot. |
+| `LIRE` | Path address, Destination address | Reads a whole file. Both slots must have type `TEXT`. |
 
 ## Arithmetic
 
@@ -1033,6 +1096,8 @@ Some important runtime functions:
 | `RT_DEPILER()` | Pops a memory slot. |
 | `RT_ALLOUER()` | Allocates a slot. |
 | `RT_LIBERER()` | Frees a slot. |
+| `RT_EFFACER()` | Clears the contents of a memory slot. |
+| `RT_LIRE_FICHIER()` | Reads the file named in the first slot into the second slot. |
 | `RT_CHARATER()` | Extracts a character. |
 | `RT_ENTRER()` | Reads a line from standard input and stores it without the line ending. |
 
@@ -1052,6 +1117,7 @@ LG-SM is under active development.
 - [x] Character type
 - [x] Boolean type
 - [x] Text type
+- [x] Unset slot type (`NULL`)
 - [x] Byte lists (`LISTE`, `METTRE_LISTE`, `RECUPERER_LISTE`)
 - [x] Arithmetic operations
 - [x] Boolean operations
@@ -1063,6 +1129,8 @@ LG-SM is under active development.
 - [x] Normal stack
 - [x] Argument stack
 - [x] Memory allocation
+- [x] Clearing memory slots (`EFFACER`)
+- [x] Reading files (`LIRE`)
 - [x] Type conversion
 - [x] Character extraction
 

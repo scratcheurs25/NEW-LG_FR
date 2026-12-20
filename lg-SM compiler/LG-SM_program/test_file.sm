@@ -1,0 +1,25 @@
+
+EXECUTION
+
+TAILLE_MEMOIRE 1024
+
+@a PRO_ADDRESSE_LIBRE
+ALLOUER @a
+TYPE @a TEXT
+METTRE @a <test.txt>
+
+@text PRO_ADDRESSE_LIBRE
+ALLOUER @text
+TYPE @text TEXT
+
+LIRE @a @text
+AFFICHER @text
+
+TYPE @a NULL // suprime la valeur du type
+TYPE @text NULL
+
+EFFACER @a
+EFFACER @text
+
+LIBERER @a
+LIBERER @text

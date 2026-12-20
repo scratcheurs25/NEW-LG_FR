@@ -72,7 +72,7 @@ func ADDRESS(argument parser.Argument)string{
 
 func Transform(instrution parser.Instruction) string{
 
-	
+
 	switch instrution.Type{
 
 	case parser.INSTRUCTION_CONST:
@@ -93,9 +93,9 @@ func Transform(instrution parser.Instruction) string{
 		}
 			return ("RT_Const_maker(" + strconv.Quote(name) + ", "+ strconv.Itoa(argb) +")\n")
 		}
-	
+
 		case parser.INSTRUCTION_EXECUTION:
-			return ("func main(){\n")	
+			return ("func main(){\n")
 		case parser.EOF:
 			return ("}")
 		case parser.INSTRUCTION_MEMSIZE:
@@ -113,8 +113,8 @@ func Transform(instrution parser.Instruction) string{
 				return "//TAILLE MEMOIRE DOIS AVOIRE UNE VALEUR ENTIERE\n"
 			}
 		case parser.INSTRUCTION_TYPE:
-			
-			
+
+
 			argsFirst := instrution.Args[0]
 			Type , ok := instrution.Args[1].Value.(int8)
 			if !ok{
@@ -219,8 +219,8 @@ func Transform(instrution parser.Instruction) string{
 
 			return "RT_DIVISER_ENTIER("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+")\n"
 
-		
-		
+
+
 		case parser.INSTRUCTION_CONDITION_EGAL:
 			argsA := instrution.Args[0]
 			argsB := instrution.Args[1]
@@ -303,8 +303,16 @@ func Transform(instrution parser.Instruction) string{
 			}
 
 			return name + "()\n"
-			}	
-			
+		case parser.INSTRUCTION_EFFACER:
+			argsA := instrution.Args[0]
+
+			return "RT_EFFACER("+ADDRESS(argsA)+")\n"
+		case parser.INSTRUCTION_LIRE:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			return "RT_LIRE_FICHIER("+ADDRESS(argsA)+","+ADDRESS(argsB)+")\n"
+		}
+
 
 	return "//non valid line\n"
 }

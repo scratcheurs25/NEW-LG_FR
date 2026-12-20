@@ -60,6 +60,8 @@ const(
 	INSTRUCTION_METTRE_LISTE = 38
 	INSTRUCTION_RECUPERER_LISTE = 39
 	INSTRUCTION_GOFUNC = 40
+	INSTRUCTION_LIRE = 41
+	INSTRUCTION_EFFACER = 42
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -78,7 +80,7 @@ type Argument struct{
 
 type Instruction struct{
 	Type int
-	Args [3]Argument	
+	Args [3]Argument
 
 }
 
@@ -95,14 +97,14 @@ var(
 				Type: 0,
 				Value: 0,
 			},
-		} 
+		}
 	BaseArg = Argument{
 				Type: 0,
 				Value: 0,
 			}
 	BaseInst = Instruction{
 		Type:0,
-		Args: BaseArgs, 
+		Args: BaseArgs,
 	}
 
 	GLOBAL_CONTER = 0
@@ -150,6 +152,8 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_RECUPERER_LISTE : return "RECUPERER_LISTE"
 	case INSTRUCTION_METTRE_LISTE: return "METTRE_LISTE"
 	case INSTRUCTION_GOFUNC: return "FONCTION GO"
+	case INSTRUCTION_EFFACER : return "EFFACER"
+	case INSTRUCTION_LIRE : return "LIRE"
     default: return "UNKNOWN"
     }
 }
@@ -213,14 +217,19 @@ func GetTypeType(word string)Argument{
 				Type: ARGS_TYPE_TYPE,
 				Value: TYPE_LIST,
 			}
-		
+		case "NULL":
+			return Argument{
+				Type: ARGS_TYPE_TYPE,
+				Value: TYPE_NULL,
+			}
+
 	}
 	return BaseArg
 }
 
 func GetConstType(word string) (bool , Argument){
 
-			if strings.HasPrefix(word,"@"){ 
+			if strings.HasPrefix(word,"@"){
 				return true , Argument{
 					Type: ARGS_TYPE_CONST,
 					Value: strings.TrimPrefix(word, "@"),
@@ -341,7 +350,7 @@ func SplitLine(line string) []string { // générer par IA mais commenter par mo
         }
     }
 	// après la boucle
-    if current.Len() > 0 { // si il y a un current actuelle 
+    if current.Len() > 0 { // si il y a un current actuelle
         parts = append(parts, current.String()) // l'écrire a part
     }
 
@@ -353,19 +362,19 @@ func MATH_EXPRETION(parts []string)(Argument, Argument , Argument){
 				fmt.Println("Erreur : argument manquant")
 				return BaseArg,BaseArg,BaseArg
 	}
-	return GetAdress(parts[1]), GetAdress(parts[2]), GetAdress(parts[3]) 
+	return GetAdress(parts[1]), GetAdress(parts[2]), GetAdress(parts[3])
 }
 
 
 func line_to_instruction(line string)Instruction{
 	parts := SplitLine(line) // split avec les espace mais pas ceux entre <>
-	
+
 	if len(parts) == 0 {
     	return BaseInst
 	}
-	
+
 	KEYWORD := parts[0]
-	
+
 
 
 
@@ -413,7 +422,7 @@ func line_to_instruction(line string)Instruction{
 				},
 				{
 					ARGS_TYPE_ADDRESS,
-					number,				
+					number,
 				},BaseArg,
 
 			},
@@ -488,22 +497,22 @@ func line_to_instruction(line string)Instruction{
 			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
 		case "BOOLEEN_NON":
 			Type = INSTRUCTION_BOOLEEN_NON
-			
+
 			if len(parts) < 3{
 				fmt.Println("Erreur : argument manquant")
-				return BaseInst	
+				return BaseInst
 			}
-	
+
 			argumentA = GetAdress(parts[1])
-			argumentB = GetAdress(parts[2])	 
+			argumentB = GetAdress(parts[2])
 		case "TAILLE_MEMOIRE":
 			Type = INSTRUCTION_MEMSIZE
-			
+
 			if len(parts) < 2{
 				fmt.Println("Erreur : argument manquant")
-				return BaseInst	
+				return BaseInst
 			}
-	
+
 			argumentA = GetNumber(parts[1])
 		case "EXECUTION":
 			Type = INSTRUCTION_EXECUTION
@@ -523,7 +532,7 @@ func line_to_instruction(line string)Instruction{
 			Type = INSTRUCTION_RETOUR
 		case "EXECUTER":
 			Type = INSTRUCTION_EXECUTER
-			
+
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
 				return BaseInst
@@ -542,8 +551,8 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_SI
 		    argumentA = GetAdress(parts[1])
-			GLOBAL_CONTER++ 
-		
+			GLOBAL_CONTER++
+
 		case "SINON":
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
@@ -551,8 +560,8 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_SINON
 		    argumentA = GetAdress(parts[1])
-			GLOBAL_CONTER++ 
-		
+			GLOBAL_CONTER++
+
 		case "FIN":
 			Type = INSTRUCTION_FIN
 		    argumentA = Argument{
@@ -569,12 +578,12 @@ func line_to_instruction(line string)Instruction{
 
 		case "COPIER":
 			Type = INSTRUCTION_COPIER
-			
+
 			if len(parts) < 3{
 				fmt.Println("Erreur : argument manquant")
-				return BaseInst	
+				return BaseInst
 			}
-	
+
 			argumentA = GetAdress(parts[1])
 			argumentB = GetAdress(parts[2])
 		case "CONVERTIRE":
@@ -657,7 +666,7 @@ func line_to_instruction(line string)Instruction{
 			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
 		case "GOFUNC":
 			Type = INSTRUCTION_GOFUNC
-			
+
 			if len(parts) < 2{
 				fmt.Println("Erreur : arguments manquant")
 				return BaseInst
@@ -668,10 +677,24 @@ func line_to_instruction(line string)Instruction{
 				Value: parts[1],
 
 			}
-		
+		case "LIRE":
+			if len(parts) < 3{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_LIRE
+			argumentA = GetAdress(parts[1])
+			argumentB = GetAdress(parts[2])
+		case "EFFACER":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_EFFACER
+			argumentA = GetAdress(parts[1])
 		}
-	
-		
+
+
 	// base instruction
 	return Instruction{
 		Type: Type,
@@ -688,7 +711,7 @@ func Parse(text string) []Instruction{
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	lines := strings.Split(text, "\n") // decoupe le text en ligne
 
-    var instructions []Instruction 
+    var instructions []Instruction
 
     for _, line := range lines {
 		line = strings.TrimSpace(line)
