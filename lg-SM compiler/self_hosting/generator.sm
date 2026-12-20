@@ -1,0 +1,131 @@
+// first part of the compiler rewrote in LG-SM
+
+FONCTION CONST
+
+@CONST_verificateur PRO_ADDRESSE_LIBRE
+ALLOUER @CONST_verificateur
+TYPE @CONST_verificateur BOOLEEN
+
+@ARGS_PRO_ADDRESSE_LIBRE PRO_ADDRESSE_LIBRE
+ALLOUER @ARGS_PRO_ADDRESSE_LIBRE
+TYPE @ARGS_PRO_ADDRESSE_LIBRE ENTIER
+METTRE @ARGS_PRO_ADDRESSE_LIBRE 2
+
+@CONST_text PRO_ADDRESSE_LIBRE
+ALLOUER @CONST_text
+TYPE @CONST_text TEXT
+
+@CONST_FUSION PRO_ADDRESSE_LIBRE
+ALLOUER @CONST_FUSION
+TYPE @CONST_FUSION TEXT
+
+CONDITION_EGAL @Second_args_type @ARGS_PRO_ADDRESSE_LIBRE @CONST_verificateur
+SI @CONST_verificateur
+    METTRE @CONST_text <RT_Const_maker(">
+    COPIER @First_args_value @CONST_FUSION //dans ce cas first args et un text
+    FUSIONER @CONST_text @CONST_FUSION @CONST_text
+    METTRE @CONST_FUSION <", RT_PRO_ADDRESSE_LIBRE())\n>
+    FUSIONER @CONST_text @CONST_FUSION @CONST_text
+    EMPILER_ARGUMENT @CONST_text
+FIN
+SINON @CONST_verificateur
+    METTRE @CONST_text <RT_Const_maker(">
+    COPIER @First_args_value @CONST_FUSION //dans ce cas first args et un text
+    FUSIONER @CONST_text @CONST_FUSION @CONST_text
+    METTRE @CONST_FUSION <", >
+    FUSIONER @CONST_text @CONST_FUSION @CONST_text
+    TYPE @CONST_FUSION ENTIER
+    COPIER @Second_args_value @CONST_FUSION // un entier dans le 2eme argument
+    CONVERTIRE @CONST_FUSION TEXT // remet en text
+    FUSIONER @CONST_text @CONST_FUSION @CONST_text
+    METTRE @CONST_FUSION <)\n>
+    FUSIONER @CONST_text @CONST_FUSION @CONST_text
+    EMPILER_ARGUMENT @CONST_text
+FIN
+
+LIBERER @ARGS_PRO_ADDRESSE_LIBRE
+TYPE @ARGS_PRO_ADDRESSE_LIBRE NULL
+EFFACER @ARGS_PRO_ADDRESSE_LIBRE
+
+LIBERER @CONST_text
+TYPE @CONST_text NULL
+EFFACER @CONST_text
+
+LIBERER @CONST_FUSION
+TYPE @CONST_FUSION NULL
+EFFACER @CONST_FUSION
+
+
+LIBERER @CONST_verificateur
+TYPE @CONST_verificateur NULL
+EFFACER @CONST_verificateur
+
+
+
+RETOUR
+
+
+FONCTION Transform
+//pas besoin de donner les type car DEPILER_ARGUMENT copie une case avec sont type
+@Instruction_Type PRO_ADDRESSE_LIBRE
+ALLOUER @Instruction_Type
+
+@First_args_type PRO_ADDRESSE_LIBRE
+ALLOUER @First_args_type
+
+
+@Second_args_type PRO_ADDRESSE_LIBRE
+ALLOUER @Second_args_type
+
+@Third_args_type PRO_ADDRESSE_LIBRE
+ALLOUER @Third_args_type
+
+@Forths_args_type PRO_ADDRESSE_LIBRE
+ALLOUER @Forths_args_type
+
+@First_args_value PRO_ADDRESSE_LIBRE
+ALLOUER @First_args_value
+
+@Second_args_value PRO_ADDRESSE_LIBRE
+ALLOUER @Second_args_value
+
+@Third_args_value PRO_ADDRESSE_LIBRE
+ALLOUER @Third_args_value
+
+@Forths_args_value PRO_ADDRESSE_LIBRE
+ALLOUER @Forths_args_value
+
+DEPILER_ARGUMENT @Instruction_Type
+DEPILER_ARGUMENT @First_args_type
+DEPILER_ARGUMENT @Second_args_type
+DEPILER_ARGUMENT @Third_args_type
+DEPILER_ARGUMENT @Forths_args_type
+DEPILER_ARGUMENT @First_args_value
+DEPILER_ARGUMENT @Second_args_value
+DEPILER_ARGUMENT @Third_args_value
+DEPILER_ARGUMENT @Forths_args_value
+
+@Verificateur PRO_ADDRESSE_LIBRE
+ALLOUER @Verificateur
+TYPE @Verificateur BOOLEEN
+
+//code qui fais comme un switch
+@INSTRUCTION_CONST PRO_ADDRESSE_LIBRE
+ALLOUER @INSTRUCTION_CONST
+TYPE @INSTRUCTION_CONST ENTIER
+METTRE @INSTRUCTION_CONST 1
+
+CONDITION_EGAL @Instruction_Type @INSTRUCTION_CONST @Verificateur
+SI @Verificateur
+
+EXECUTER CONST //si c'est un const
+
+FIN
+LIBERER @INSTRUCTION_CONST
+TYPE @INSTRUCTION_CONST NULL
+EFFACER @INSTRUCTION_CONST
+
+
+
+RETOUR
+
