@@ -311,6 +311,17 @@ func Transform(instrution parser.Instruction) string{
 			argsA := instrution.Args[0]
 			argsB := instrution.Args[1]
 			return "RT_LIRE_FICHIER("+ADDRESS(argsA)+","+ADDRESS(argsB)+")\n"
+		case parser.INSTRUCTION_ECRIRE:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			return "RT_ECRIRE_FICHIER("+ADDRESS(argsA)+","+ADDRESS(argsB)+")\n"
+		case parser.INSTRUCTION_FUSIONER:
+			argsA := instrution.Args[0]
+			argsB := instrution.Args[1]
+			argsC := instrution.Args[2]
+
+			return "RT_FUSION_TEXT("+ADDRESS(argsA)+","+ADDRESS(argsB)+","+ADDRESS(argsC)+")\n"
+
 		}
 
 

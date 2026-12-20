@@ -484,7 +484,27 @@ IMPRIMER @contenu
 EFFACER @contenu
 ```
 
-`IMPRIMER` displays the contents without adding a newline. Clearing `@contenu` leaves `test.txt` unchanged. The program stops with a runtime error if either slot has the wrong type or the file cannot be read. See [test_file.sm](LG-SM_program/test_file.sm) for an example using automatic allocation.
+`IMPRIMER` displays the contents without adding a newline. Clearing `@contenu` leaves `test.txt` unchanged. The program stops with a runtime error if either slot has the wrong type or the file cannot be read.
+
+## 5.4 Writing a file with `ECRIRE`
+
+`ECRIRE @chemin @contenu` writes the contents of the second slot to the path in the first slot. Both slots must have type `TEXT`. The instruction creates the file if it is missing. **If the file already exists, the entire previous contents are overwritten.** Writing empty text leaves a zero-byte file.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 2
+@chemin 0
+@contenu 1
+TYPE @chemin TEXT
+TYPE @contenu TEXT
+METTRE @chemin <message.txt>
+METTRE @contenu <Bonjour LG-SM>
+ECRIRE @chemin @contenu
+```
+
+The file contains exactly `Bonjour LG-SM`, with no added newline. Relative paths start in the running program's working directory. With `compile.bat`, the example writes to `out/message.txt`. The parent directory must already exist. A wrong slot type or a failed write stops the program with a runtime error.
+
+To append text, [test_file.sm](LG-SM_program/test_file.sm) reads and displays `test.txt`, uses `FUSIONER @text @b @text` to append the text in `@b`, then writes the combined text back with `ECRIRE`. Use a disposable file for that example.
 
 ---
 
@@ -905,7 +925,9 @@ DEPILER_ARGUMENT @number
 
 ---
 
-# 11. Character extraction
+# 11. Text operations
+
+## 11.1 Character extraction
 
 The `CARATERE` instruction extracts a character from a text using its index.
 
@@ -945,6 +967,27 @@ e
 ```
 
 The runtime uses the index to retrieve a byte from the text.
+
+## 11.2 Joining text with `FUSIONER`
+
+`FUSIONER @debut @fin @destination` concatenates the first text followed by the second and stores the result in the third slot. All three slots must have type `TEXT`. The instruction adds no separator.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 3
+@debut 0
+@fin 1
+@message 2
+TYPE @debut TEXT
+TYPE @fin TEXT
+TYPE @message TEXT
+METTRE @debut <Bonjour, >
+METTRE @fin <Alice>
+FUSIONER @debut @fin @message
+AFFICHER @message
+```
+
+The program prints `Bonjour, Alice`. The space after the comma comes from the first text. The destination can be either source. For example, `FUSIONER @debut @fin @debut` appends the second text to the first in place.
 
 ---
 
@@ -1024,6 +1067,7 @@ The current implementation copies the value bytes. It does not automatically cop
 | `IMPRIMER` | Address | Prints without newline. |
 | `ENTRER` | Destination address | Reads a full line, including spaces, into a `TEXT` slot. |
 | `LIRE` | Path address, Destination address | Reads a whole file. Both slots must have type `TEXT`. |
+| `ECRIRE` | Path address, Content address | Creates or overwrites a file. Both slots must have type `TEXT`. |
 
 ## Arithmetic
 
@@ -1069,6 +1113,7 @@ The current implementation copies the value bytes. It does not automatically cop
 | `EMPILER_ARGUMENT` | Address | Pushes onto the argument stack. |
 | `DEPILER_ARGUMENT` | Address | Pops from the argument stack. |
 | `CARATERE` | Index, Text, Result | Extracts a character. |
+| `FUSIONER` | First text, Second text, Destination | Joins two texts without a separator. All three addresses must refer to `TEXT` slots. |
 
 ---
 
@@ -1098,7 +1143,9 @@ Some important runtime functions:
 | `RT_LIBERER()` | Frees a slot. |
 | `RT_EFFACER()` | Clears the contents of a memory slot. |
 | `RT_LIRE_FICHIER()` | Reads the file named in the first slot into the second slot. |
+| `RT_ECRIRE_FICHIER()` | Writes the second slot's bytes to the file named in the first slot. |
 | `RT_CHARATER()` | Extracts a character. |
+| `RT_FUSION_TEXT()` | Concatenates two texts and stores the result in the destination slot. |
 | `RT_ENTRER()` | Reads a line from standard input and stores it without the line ending. |
 
 ---
@@ -1131,8 +1178,10 @@ LG-SM is under active development.
 - [x] Memory allocation
 - [x] Clearing memory slots (`EFFACER`)
 - [x] Reading files (`LIRE`)
+- [x] Creating and overwriting files (`ECRIRE`)
 - [x] Type conversion
 - [x] Character extraction
+- [x] Text concatenation (`FUSIONER`)
 
 ## Planned
 

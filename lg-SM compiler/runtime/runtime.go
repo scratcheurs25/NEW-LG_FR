@@ -178,21 +178,46 @@ func RT_EFFACER(address int){
 	RT_Set_value(address, []byte{})
 }
 
-func RT_LIRE_FICHIER(address int, traget int){
+func RT_LIRE_FICHIER(address int, target int){
 	RT_Verify_Tape(address)
-	RT_Verify_Tape(traget)
+	RT_Verify_Tape(target)
 
-	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(traget) == TYPE_TEXT){
+	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(target) == TYPE_TEXT){
 		RT_MakeError("LIRE un fichier dois utiliser deux TYPE text")
 	}
 	file , err := os.ReadFile(RT_Byte_to_string(RT_Get_value(address)))
 	if err != nil{
 		RT_MakeError("imposible de lire un fichier inexistant")
 	}
-	RT_Set_value(traget, file)
+	RT_Set_value(target, file)
 }
 
+func RT_ECRIRE_FICHIER(address int, target int){
+	RT_Verify_Tape(address)
+	RT_Verify_Tape(target)
 
+	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(target) == TYPE_TEXT){
+		RT_MakeError("ECRIRE un fichier dois utiliser deux TYPE text")
+	}
+
+	err := os.WriteFile(RT_Byte_to_string(RT_Get_value(address)), RT_Get_value(target), 0644)
+	if err != nil{
+		RT_MakeError("Erreur d'écritire dans un fichier : JSP")
+	}
+
+}
+func RT_FUSION_TEXT(addressA int, addressB int , target int){
+
+	RT_Verify_Tape(addressA)
+	RT_Verify_Tape(addressB)
+	RT_Verify_Tape(target)
+
+	if !(RT_GetType(addressA) == TYPE_TEXT && RT_GetType(addressB) == TYPE_TEXT && RT_GetType(target) == TYPE_TEXT){
+		RT_MakeError("FUSIONER utilise trois addresse TYPE text")
+	}
+	text := RT_Byte_to_string(RT_Get_value(addressA)) + RT_Byte_to_string(RT_Get_value(addressB))
+	RT_Set_value(target, RT_String_to_byte(text))
+}
 
 func RT_ENTRER(address int){
 	RT_Verify_Tape(address)

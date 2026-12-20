@@ -15,6 +15,14 @@ TYPE @text TEXT
 LIRE @a @text
 AFFICHER @text
 
+@b PRO_ADDRESSE_LIBRE
+ALLOUER @b
+TYPE @b TEXT
+METTRE @b <\nceci montre que ca marche\ntest deux ligne>
+
+FUSIONER @text @b @text
+ECRIRE @a @text
+
 TYPE @a NULL // suprime la valeur du type
 TYPE @text NULL
 

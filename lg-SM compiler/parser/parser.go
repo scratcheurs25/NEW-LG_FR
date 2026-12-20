@@ -62,6 +62,8 @@ const(
 	INSTRUCTION_GOFUNC = 40
 	INSTRUCTION_LIRE = 41
 	INSTRUCTION_EFFACER = 42
+	INSTRUCTION_ECRIRE = 43
+	INSTRUCTION_FUSIONER = 44
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -80,13 +82,13 @@ type Argument struct{
 
 type Instruction struct{
 	Type int
-	Args [3]Argument
+	Args [4]Argument
 
 }
 
 var(
 
-	BaseArgs = [3]Argument{
+	BaseArgs = [4]Argument{
 			{
 				Type: 0,
 				Value: 0,
@@ -94,6 +96,10 @@ var(
 				Type: 0,
 				Value: 0,
 			},{
+				Type: 0,
+				Value: 0,
+			},
+			{
 				Type: 0,
 				Value: 0,
 			},
@@ -154,6 +160,8 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_GOFUNC: return "FONCTION GO"
 	case INSTRUCTION_EFFACER : return "EFFACER"
 	case INSTRUCTION_LIRE : return "LIRE"
+	case INSTRUCTION_ECRIRE : return "ECRIRE"
+	case INSTRUCTION_FUSIONER : return "FUSIONER"
     default: return "UNKNOWN"
     }
 }
@@ -282,9 +290,15 @@ func GetValue(word string)(Argument){
     			// n'est pas un nombre
 
 				if strings.HasPrefix(word,"<") && strings.HasSuffix(word,">"){//c'est un text
+					text := strings.TrimPrefix(strings.TrimSuffix(word,">"), "<") // remplace <hello world> par "hello world"
+
+					// Remplace <hello world> par "hello world"
+					// Les caractères \n sont interprétés comme des sauts de ligne.
+					text = strings.ReplaceAll(text, `\n`, "\n") // `\n` correspond au carater \n et "\n" correspond au saut de ligne
+
 					return Argument{
-						Type: ARGS_TYPE_VALEUR_TEXT,
-						Value: strings.TrimPrefix(strings.TrimSuffix(word,">"), "<"), // remplace <hello world> par "hello world"
+    					Type:  ARGS_TYPE_VALEUR_TEXT,
+    					Value: text,
 					}
 
 				}else if strings.HasPrefix(word,"'") && strings.HasSuffix(word,"'"){//c'est un caratere
@@ -391,7 +405,7 @@ func line_to_instruction(line string)Instruction{
 		if (parts[1] == "PRO_ADDRESSE_LIBRE"){
 			return Instruction{
 				Type: INSTRUCTION_CONST,
-				Args: [3]Argument{
+				Args: [4]Argument{
 					{
 						ARGS_TYPE_NAME,
 						KEYWORD,
@@ -400,6 +414,7 @@ func line_to_instruction(line string)Instruction{
 						ARGS_TYPE_PRO_ADDRESS_LIBRE,
 						nil,
 					},
+					BaseArg,
 					BaseArg,
 				},
 			}
@@ -415,7 +430,7 @@ func line_to_instruction(line string)Instruction{
 
 		return Instruction{
 			Type: INSTRUCTION_CONST,
-			Args: [3]Argument{
+			Args: [4]Argument{
 				{
 					ARGS_TYPE_NAME,
 					KEYWORD,
@@ -424,6 +439,7 @@ func line_to_instruction(line string)Instruction{
 					ARGS_TYPE_ADDRESS,
 					number,
 				},BaseArg,
+				BaseArg,
 
 			},
 		}
@@ -432,6 +448,7 @@ func line_to_instruction(line string)Instruction{
 	argumentA := BaseArg
 	argumentB := BaseArg
 	argumentC := BaseArg
+	argumentD := BaseArg
 	switch KEYWORD{
 		case "TYPE":
 			if len(parts) < 3 { // verifie le nombre d'argument
@@ -692,16 +709,28 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_EFFACER
 			argumentA = GetAdress(parts[1])
+		case "ECRIRE":
+			if len(parts) < 3{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_ECRIRE
+			argumentA = GetAdress(parts[1])
+			argumentB = GetAdress(parts[2])
+		case "FUSIONER":
+			Type = INSTRUCTION_FUSIONER
+			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
 		}
 
 
 	// base instruction
 	return Instruction{
 		Type: Type,
-		Args: [3]Argument{
+		Args: [4]Argument{
 			argumentA,
 			argumentB,
 			argumentC,
+			argumentD,
 		},
 	}
 

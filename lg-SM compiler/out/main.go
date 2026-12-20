@@ -178,21 +178,46 @@ func RT_EFFACER(address int){
 	RT_Set_value(address, []byte{})
 }
 
-func RT_LIRE_FICHIER(address int, traget int){
+func RT_LIRE_FICHIER(address int, target int){
 	RT_Verify_Tape(address)
-	RT_Verify_Tape(traget)
+	RT_Verify_Tape(target)
 
-	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(traget) == TYPE_TEXT){
+	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(target) == TYPE_TEXT){
 		RT_MakeError("LIRE un fichier dois utiliser deux TYPE text")
 	}
 	file , err := os.ReadFile(RT_Byte_to_string(RT_Get_value(address)))
 	if err != nil{
 		RT_MakeError("imposible de lire un fichier inexistant")
 	}
-	RT_Set_value(traget, file)
+	RT_Set_value(target, file)
 }
 
+func RT_ECRIRE_FICHIER(address int, target int){
+	RT_Verify_Tape(address)
+	RT_Verify_Tape(target)
 
+	if !(RT_GetType(address) == TYPE_TEXT && RT_GetType(target) == TYPE_TEXT){
+		RT_MakeError("ECRIRE un fichier dois utiliser deux TYPE text")
+	}
+
+	err := os.WriteFile(RT_Byte_to_string(RT_Get_value(address)), RT_Get_value(target), 0644)
+	if err != nil{
+		RT_MakeError("Erreur d'écritire dans un fichier : JSP")
+	}
+
+}
+func RT_FUSION_TEXT(addressA int, addressB int , target int){
+
+	RT_Verify_Tape(addressA)
+	RT_Verify_Tape(addressB)
+	RT_Verify_Tape(target)
+
+	if !(RT_GetType(addressA) == TYPE_TEXT && RT_GetType(addressB) == TYPE_TEXT && RT_GetType(target) == TYPE_TEXT){
+		RT_MakeError("FUSIONER utilise trois addresse TYPE text")
+	}
+	text := RT_Byte_to_string(RT_Get_value(addressA)) + RT_Byte_to_string(RT_Get_value(addressB))
+	RT_Set_value(target, RT_String_to_byte(text))
+}
 
 func RT_ENTRER(address int){
 	RT_Verify_Tape(address)
@@ -239,7 +264,7 @@ func RT_Get_List_Element(address int,index_address int,target int){
 	RT_Verify_Tape(index_address)
 	RT_Verify_Tape(target)
 
-	data := RT_Get_value(address)[RT_Get_value(index_address)[0]]
+	data := RT_Get_value(address)[RT_Byte_to_int(RT_Get_value(index_address))]
 
 	RT_Set_value(target, []byte{data})
 }
@@ -460,6 +485,14 @@ RT_ALLOUER(RT_GET_CONST("text"))
 RT_Set_type(RT_GET_CONST("text"),4)
 RT_LIRE_FICHIER(RT_GET_CONST("a"),RT_GET_CONST("text"))
 RT_Afficher(RT_GET_CONST("text"))
+RT_Const_maker("b", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("b"))
+RT_Set_type(RT_GET_CONST("b"),4)
+RT_Set_value(RT_GET_CONST("b"),RT_String_to_byte("\nceci montre que ca marche\ntest deux ligne"))
+RT_FUSION_TEXT(RT_GET_CONST("text"),RT_GET_CONST("b"),RT_GET_CONST("text"))
+RT_ECRIRE_FICHIER(RT_GET_CONST("a"),RT_GET_CONST("text"))
+RT_Set_type(RT_GET_CONST("a"),0)
+RT_Set_type(RT_GET_CONST("text"),0)
 RT_EFFACER(RT_GET_CONST("a"))
 RT_EFFACER(RT_GET_CONST("text"))
 RT_LIBERER(RT_GET_CONST("a"))
