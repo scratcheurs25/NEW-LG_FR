@@ -46,6 +46,16 @@ TYPE @Q_octet TEXT
 ALLOUER @Q_test
 TYPE @Q_test BOOLEEN
 
+@Q_saut_ligne PRO_ADDRESSE_LIBRE
+ALLOUER @Q_saut_ligne
+TYPE @Q_saut_ligne TEXT
+METTRE @Q_saut_ligne <\n>
+
+@Q_lettre_n PRO_ADDRESSE_LIBRE
+ALLOUER @Q_lettre_n
+TYPE @Q_lettre_n TEXT
+METTRE @Q_lettre_n <n>
+
 REPETER
 
     CONDITION_EGAL @Q_index @Q_taille @Q_test
@@ -68,6 +78,12 @@ REPETER
         FUSIONER @Q_resultat @Q_slash @Q_resultat
     FIN
 
+    CONDITION_EGAL @Q_octet @Q_saut_ligne @Q_test
+    SI @Q_test
+        FUSIONER @Q_resultat @Q_slash @Q_resultat
+        COPIER @Q_lettre_n @Q_octet
+    FIN
+
     // Ajouter l'octet
     FUSIONER @Q_resultat @Q_octet @Q_resultat
 
@@ -80,6 +96,8 @@ FUSIONER @Q_resultat @Q_guillemet @Q_resultat
 
 EMPILER_ARGUMENT @Q_resultat
 
+LIBERATION @Q_saut_ligne
+LIBERATION @Q_lettre_n
 LIBERATION @Q_source
 LIBERATION @Q_resultat
 LIBERATION @Q_guillemet

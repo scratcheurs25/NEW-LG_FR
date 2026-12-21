@@ -6,6 +6,7 @@ set "INPUT="
 set "OUTPUT="
 set "NOGO=0"
 set "LIBS=0"
+set "ISLIBS=0"
 
 :parse_args
 if "%~1"=="" goto args_done
@@ -19,6 +20,12 @@ if "%~1"=="--noGoComp" (
 
 if "%~1"=="--Libs" (
     set "LIBS=1"
+    shift
+    goto parse_args
+)
+
+if "%~1"=="--IsLibs" (
+    set "ISLIBS=1"
     shift
     goto parse_args
 )
@@ -49,7 +56,12 @@ if "%OUTPUT%"=="" set "OUTPUT=main.go"
 
 if not exist "out" mkdir out
 
+if "%ISLIBS%" == "1" goto lgsmlibs
 lg-sm.exe --filename "%INPUT%" --output "%OUTPUT%"
+goto after
+:lgsmlibs
+lg-sm.exe --filename "%INPUT%" --output "%OUTPUT%" --Libs
+:after
 
 if errorlevel 1 (
     echo Erreur de compilation LG-SM
@@ -71,7 +83,7 @@ cd out
 
 if "%LIBS%"=="1" goto libs
 
-go build "%OUTPUT%" 
+go build "%OUTPUT%"
 goto after
 :libs
 go build "%OUTPUT%" libs.go
