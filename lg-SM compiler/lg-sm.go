@@ -18,16 +18,19 @@ type Args struct {
 	IsLibrary bool `arg:"--Libs" help:"compilation is a library"`
 	NoRuntime bool `arg:"--NoRuntime" help:"compile with no runtime , useful for library"`
 	TestGenerator bool `arg:"--TestGenerator" help:"compile with the self-host generator file"`
+	PACKAGEGO string `arg:"--package" default:"main" help:"set the package of the go output"`
 }
 
 var GENERER_CODE = ""
 
-func init_code() {
-	Petit_runtime, err := os.ReadFile("runtime/runtime.go")
+func init_code(args Args) {
+
+	Petit_runtime, err := os.ReadFile("runtime/runtime.Cgo")
 	if err != nil {
 		log.Fatal(err)
 	}
-	GENERER_CODE = string(Petit_runtime)
+	GENERER_CODE = "package " + args.PACKAGEGO+"\n"
+	GENERER_CODE = GENERER_CODE + string(Petit_runtime)
 }
 
 func AnyToMemCase(value any) generator.RT_MemCase { // recupere le type d'une variable
@@ -116,7 +119,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	init_code()
+	init_code(args)
 
 	data = []byte(parser.Prepare(string(data)))
 
@@ -170,7 +173,7 @@ func main() {
 	}
 
 	// Écrire le code généré dans le fichier --output.
-	err = os.WriteFile("out/"+args.OutName, []byte(GENERER_CODE), 0644)
+	err = os.WriteFile(args.OutName, []byte(GENERER_CODE), 0644)
 	if err != nil {
 		log.Fatal(err)
 	}

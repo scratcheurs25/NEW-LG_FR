@@ -52,7 +52,7 @@ if "%INPUT%"=="" (
     exit /b 1
 )
 
-if "%OUTPUT%"=="" set "OUTPUT=main.go"
+if "%OUTPUT%"=="" set "OUTPUT=out/main.go"
 
 if not exist "out" mkdir out
 
@@ -79,8 +79,6 @@ exit /b 0
 
 :continue
 cd out
-
-
 if "%LIBS%"=="1" goto libs
 
 go build "%OUTPUT%"

@@ -1,4 +1,3 @@
-package main
 
 import (
 	"bufio"
@@ -529,10 +528,3 @@ func RT_test_SINON(address int)bool{
 
 
 
-func main(){
-RT_Make_Mem(1024)
-RT_Const_maker("text", 0)
-RT_Set_type(RT_GET_CONST("text"),4)
-RT_Set_value(RT_GET_CONST("text"),RT_String_to_byte("hello world"))
-RT_Afficher(RT_GET_CONST("text"))
-}

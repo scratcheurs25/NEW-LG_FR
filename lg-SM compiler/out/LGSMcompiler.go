@@ -529,3 +529,16 @@ func RT_test_SINON(address int)bool{
 
 
 
+func CSM_test()int{
+RT_Afficher(RT_GET_CONST("test"))
+return 1
+}
+func main(){
+RT_Make_Mem(10)
+RT_Const_maker("test", 0)
+RT_Set_type(RT_GET_CONST("test"),4)
+RT_Set_value(RT_GET_CONST("test"),RT_String_to_byte("hello world"))
+CSM_test()
+}
+
+//compile with --TestGenerator

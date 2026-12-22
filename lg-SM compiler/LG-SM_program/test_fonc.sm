@@ -1,0 +1,13 @@
+FONCTION test
+
+AFFICHER @test
+RETOUR
+
+
+EXECUTION
+TAILLE_MEMOIRE 10
+
+@test 0
+TYPE @test TEXT
+METTRE @test <hello world>
+EXECUTER test
