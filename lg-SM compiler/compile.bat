@@ -1,6 +1,6 @@
 
 @echo off
-setlocal
+setlocal EnableExtensions DisableDelayedExpansion
 
 set "INPUT="
 set "OUTPUT="
@@ -46,55 +46,44 @@ shift
 goto parse_args
 
 :args_done
-
-if "%INPUT%"=="" (
-    echo Usage: compile.bat fichier.sm [sortie.go] [--noGoComp]
+if not defined INPUT (
+    echo Usage: compile.bat fichier.sm [sortie.go] [--noGoComp] [--Libs] [--IsLibs]
     exit /b 1
 )
 
-if "%OUTPUT%"=="" set "OUTPUT=out/main.go"
+if not defined OUTPUT set "OUTPUT=out/main.go"
+if not exist "out" mkdir "out"
 
-if not exist "out" mkdir out
-
-if "%ISLIBS%" == "1" goto lgsmlibs
-lg-sm.exe --filename "%INPUT%" --output "%OUTPUT%"
-goto after
-:lgsmlibs
-lg-sm.exe --filename "%INPUT%" --output "%OUTPUT%" --Libs
-:after
-
+if "%ISLIBS%"=="1" (
+    lg-sm.exe --filename "%INPUT%" --output "%OUTPUT%" --Libs
+) else (
+    lg-sm.exe --filename "%INPUT%" --output "%OUTPUT%"
+)
 if errorlevel 1 (
     echo Erreur de compilation LG-SM
     exit /b 1
 )
 
-if "%NOGO%"=="1" goto nogo
+if "%NOGO%"=="1" (
+    echo Compilation Go ignoree ^(--noGoComp^)
+    exit /b 0
+)
+if "%ISLIBS%"=="1" exit /b 0
 
-
-goto continue
-
-:nogo
-echo Compilation Go ignoree (--noGoComp)
-exit /b 0
-
-:continue
-cd out
-if "%LIBS%"=="1" goto libs
-
-go build "%OUTPUT%"
-goto after
-:libs
-go build "%OUTPUT%" libs.go
-
-:after
-
+rem Resolve the Go source relative to the same folder as lg-sm.exe.
+if "%LIBS%"=="1" (
+    go build -o "out\main.exe" "%OUTPUT%" "out/libs.go"
+) else (
+    go build -o "out\main.exe" "%OUTPUT%"
+)
 if errorlevel 1 (
     echo Erreur de compilation Go
-    cd ..
     exit /b 1
 )
 
-main.exe
-
-cd ..
-endlocal
+rem LG-SM programs use out as their working directory for data files.
+pushd "out" || exit /b 1
+.\main.exe
+set "RESULT=%ERRORLEVEL%"
+popd
+exit /b %RESULT%
