@@ -13,8 +13,8 @@ import (
 // this is the lg-sm runtime
 // lg-sm is compile to Golang
 type RT_MemCase struct{
-	storageType int8
-	value []byte
+	StorageType int8
+	Value []byte
 }
 type RT_Error struct{
 	Type string
@@ -54,11 +54,11 @@ func RT_Verify_Tape(address int ){
 
 func RT_Set_type(address int, Type int8){
 	RT_Verify_Tape(address)
-	RT_MEMORY_TAPE[address].storageType = Type
+	RT_MEMORY_TAPE[address].StorageType = Type
 }// for an instruction like TYPE ENTIER @testVar
 func RT_GetType(address int) int8{
 
-	return  RT_MEMORY_TAPE[address].storageType
+	return  RT_MEMORY_TAPE[address].StorageType
 }
 func RT_GET_CASE(address int) RT_MemCase{
 	RT_Verify_Tape(address)
@@ -70,11 +70,11 @@ func RT_SET_CASE(address int, mem RT_MemCase){
 }
 func RT_Set_value(address int, value []byte){
 	RT_Verify_Tape(address)
-	RT_MEMORY_TAPE[address].value = value
+	RT_MEMORY_TAPE[address].Value = value
 }
 func RT_Get_value(address int) []byte{
 	RT_Verify_Tape(address)
-	return  RT_MEMORY_TAPE[address].value
+	return  RT_MEMORY_TAPE[address].Value
 }
 func RT_Convert(address int, Type int8){
 	RT_Verify_Tape(address)
