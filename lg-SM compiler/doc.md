@@ -670,7 +670,7 @@ BOOLEEN_NON @a @result
 
 # 7. Conditions
 
-LG-SM provides conditional instructions using `SI`, `SINON`, and `FIN`.
+Start a conditional block with `SI` or `SINON`. Optionally add a second branch with `AUTREMENT`. Each block ends with its own `FIN`.
 
 ## 7.1 SI
 
@@ -690,6 +690,7 @@ Example:
 
 ```lg-sm
 EXECUTION
+TAILLE_MEMOIRE 2
 
 @condition 0
 @text 1
@@ -723,6 +724,7 @@ Example:
 
 ```lg-sm
 EXECUTION
+TAILLE_MEMOIRE 2
 
 @condition 0
 @text 1
@@ -738,9 +740,36 @@ SINON @condition
 FIN
 ```
 
-**Note:** `SINON` is an independent inverse-condition instruction, rather than a traditional `else` automatically attached to the preceding `SI`.
+`SINON @condition` starts an independent test and reads the current value of the condition.
 
-Each `FIN` closes the active conditional block or blocks according to the compiler's current nesting counter.
+## 7.3 AUTREMENT
+
+`AUTREMENT` takes no arguments. Place it once at most, before the `FIN` of the innermost open `SI` or `SINON`. The two branches share a single `FIN`. The program selects one branch when it evaluates the condition.
+
+| Opening instruction | First branch | `AUTREMENT` branch |
+|---|---|---|
+| `SI @condition` | `vrais` | `faux` |
+| `SINON @condition` | `faux` | `vrais` |
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 2
+@condition 0
+@message 1
+TYPE @condition BOOLEEN
+TYPE @message TEXT
+METTRE @condition vrais
+
+SI @condition
+    METTRE @condition faux
+    METTRE @message <Oui>
+AUTREMENT
+    METTRE @message <Non>
+FIN
+AFFICHER @message
+```
+
+This prints `Oui`. Changing the condition inside the first branch does not trigger a second test. Set the initial value to `faux` to print `Non`. In nested conditions, close the inner block with `FIN` before writing the outer `AUTREMENT`.
 
 ---
 
@@ -1204,7 +1233,8 @@ The current implementation copies the value bytes. It does not automatically cop
 |---|---|---|
 | `SI` | Condition | Executes if true. |
 | `SINON` | Condition | Executes if false. |
-| `FIN` | None | Closes conditional blocks. |
+| `AUTREMENT` | None | Runs the alternative branch of the current `SI` or `SINON` when the first branch was skipped. |
+| `FIN` | None | Closes the innermost conditional block, including its optional `AUTREMENT` branch. |
 | `REPETER` | None | Starts an infinite loop. |
 | `SAUT` | None | Breaks the current loop. |
 | `QUITTER` | Message | Stops the program with a runtime error using the message in a `TEXT` slot. |

@@ -33,9 +33,17 @@ var (
 	RT_STACK []RT_MemCase
 	RT_Allouer []bool
 	RT_Reader = bufio.NewReader(os.Stdin) // pour lire la console
+	RT_SCOPE []int
+	RT_LAST_ELEMENT_IN_SCOPE int = 0
+	RT_SCOPE_START []int
 )
-func RT_Make_Mem(size int16){
+func RT_Make_Mem(size int){
 	RT_Allouer = make([]bool, size)
+
+	RT_LAST_ELEMENT_IN_SCOPE = 0
+	RT_SCOPE_START = nil
+
+	RT_SCOPE = make([]int, size+1) // car il commence a 1
 	RT_MEMORY_TAPE = make([]RT_MemCase, size)
 }
 func RT_Const_maker(name string,value int){
@@ -536,6 +544,38 @@ func RT_ALLOUER(address int){
 	RT_Verify_Tape(address)
 	RT_Allouer[address] = true
 }
+
+func RT_ENTRER_SCOPE() {
+    RT_SCOPE_START = append(
+        RT_SCOPE_START,
+        RT_LAST_ELEMENT_IN_SCOPE,
+    )
+}
+
+func RT_LOCAL(address int){//aloue une address et stoke la dans scope
+	RT_ALLOUER(address)
+
+	RT_LAST_ELEMENT_IN_SCOPE++
+	RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE] = address
+	
+}
+
+func RT_RETOUR() {
+    n := len(RT_SCOPE_START)
+
+    if n == 0 {
+        panic("Aucune portée ouverte")
+    }
+
+    debut := RT_SCOPE_START[n-1]
+    RT_SCOPE_START = RT_SCOPE_START[:n-1]
+
+    for RT_LAST_ELEMENT_IN_SCOPE > debut {
+        RT_LIBERATION(RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE])
+        RT_LAST_ELEMENT_IN_SCOPE--
+    }
+}
+
 func RT_LIBERER(address int){
 	RT_Verify_Tape(address)
 	RT_Allouer[address] = false

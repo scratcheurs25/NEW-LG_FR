@@ -34,9 +34,17 @@ var (
 	RT_STACK []RT_MemCase
 	RT_Allouer []bool
 	RT_Reader = bufio.NewReader(os.Stdin) // pour lire la console
+	RT_SCOPE []int
+	RT_LAST_ELEMENT_IN_SCOPE int = 0
+	RT_SCOPE_START []int
 )
-func RT_Make_Mem(size int16){
+func RT_Make_Mem(size int){
 	RT_Allouer = make([]bool, size)
+
+	RT_LAST_ELEMENT_IN_SCOPE = 0
+	RT_SCOPE_START = nil
+
+	RT_SCOPE = make([]int, size+1) // car il commence a 1
 	RT_MEMORY_TAPE = make([]RT_MemCase, size)
 }
 func RT_Const_maker(name string,value int){
@@ -537,6 +545,38 @@ func RT_ALLOUER(address int){
 	RT_Verify_Tape(address)
 	RT_Allouer[address] = true
 }
+
+func RT_ENTRER_SCOPE() {
+    RT_SCOPE_START = append(
+        RT_SCOPE_START,
+        RT_LAST_ELEMENT_IN_SCOPE,
+    )
+}
+
+func RT_LOCAL(address int){//aloue une address et stoke la dans scope
+	RT_ALLOUER(address)
+
+	RT_LAST_ELEMENT_IN_SCOPE++
+	RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE] = address
+	
+}
+
+func RT_RETOUR() {
+    n := len(RT_SCOPE_START)
+
+    if n == 0 {
+        panic("Aucune portée ouverte")
+    }
+
+    debut := RT_SCOPE_START[n-1]
+    RT_SCOPE_START = RT_SCOPE_START[:n-1]
+
+    for RT_LAST_ELEMENT_IN_SCOPE > debut {
+        RT_LIBERATION(RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE])
+        RT_LAST_ELEMENT_IN_SCOPE--
+    }
+}
+
 func RT_LIBERER(address int){
 	RT_Verify_Tape(address)
 	RT_Allouer[address] = false
@@ -554,48 +594,49 @@ func RT_test_SINON(address int)bool{
 
 //non valid line
 func CSM_QUOTE()int{
+RT_ENTRER_SCOPE()
 RT_Const_maker("Q_source", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_source"))
+RT_LOCAL(RT_GET_CONST("Q_source"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Q_source"))
 RT_Const_maker("Q_resultat", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_resultat"))
+RT_LOCAL(RT_GET_CONST("Q_resultat"))
 RT_Set_type(RT_GET_CONST("Q_resultat"),4)
 RT_Set_value(RT_GET_CONST("Q_resultat"),RT_String_to_byte("\""))
 RT_Const_maker("Q_guillemet", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_guillemet"))
+RT_LOCAL(RT_GET_CONST("Q_guillemet"))
 RT_Set_type(RT_GET_CONST("Q_guillemet"),4)
 RT_Set_value(RT_GET_CONST("Q_guillemet"),RT_String_to_byte("\""))
 RT_Const_maker("Q_slash", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_slash"))
+RT_LOCAL(RT_GET_CONST("Q_slash"))
 RT_Set_type(RT_GET_CONST("Q_slash"),4)
 RT_Set_value(RT_GET_CONST("Q_slash"),RT_String_to_byte("\\"))
 RT_Const_maker("Q_taille", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_taille"))
+RT_LOCAL(RT_GET_CONST("Q_taille"))
 RT_Set_type(RT_GET_CONST("Q_taille"),1)
 RT_LONGEUR(RT_GET_CONST("Q_source"),RT_GET_CONST("Q_taille"))
 RT_Const_maker("Q_index", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_index"))
+RT_LOCAL(RT_GET_CONST("Q_index"))
 RT_Set_type(RT_GET_CONST("Q_index"),1)
 RT_Set_value(RT_GET_CONST("Q_index"),RT_Int_to_byte(int64(0)))
 RT_Const_maker("Q_fin", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_fin"))
+RT_LOCAL(RT_GET_CONST("Q_fin"))
 RT_Set_type(RT_GET_CONST("Q_fin"),1)
 RT_Const_maker("Q_un", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_un"))
+RT_LOCAL(RT_GET_CONST("Q_un"))
 RT_Set_type(RT_GET_CONST("Q_un"),1)
 RT_Set_value(RT_GET_CONST("Q_un"),RT_Int_to_byte(int64(1)))
 RT_Const_maker("Q_octet", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_octet"))
+RT_LOCAL(RT_GET_CONST("Q_octet"))
 RT_Set_type(RT_GET_CONST("Q_octet"),4)
 RT_Const_maker("Q_test", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_test"))
+RT_LOCAL(RT_GET_CONST("Q_test"))
 RT_Set_type(RT_GET_CONST("Q_test"),3)
 RT_Const_maker("Q_saut_ligne", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_saut_ligne"))
+RT_LOCAL(RT_GET_CONST("Q_saut_ligne"))
 RT_Set_type(RT_GET_CONST("Q_saut_ligne"),4)
 RT_Set_value(RT_GET_CONST("Q_saut_ligne"),RT_String_to_byte("\n"))
 RT_Const_maker("Q_lettre_n", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Q_lettre_n"))
+RT_LOCAL(RT_GET_CONST("Q_lettre_n"))
 RT_Set_type(RT_GET_CONST("Q_lettre_n"),4)
 RT_Set_value(RT_GET_CONST("Q_lettre_n"),RT_String_to_byte("n"))
 for (true){
@@ -627,48 +668,72 @@ RT_AJOUTER(RT_GET_CONST("Q_index"),RT_GET_CONST("Q_un"),RT_GET_CONST("Q_index"))
 //non valid line
 RT_FUSION_TEXT(RT_GET_CONST("Q_resultat"),RT_GET_CONST("Q_guillemet"),RT_GET_CONST("Q_resultat"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("Q_resultat"))
-RT_LIBERATION(RT_GET_CONST("Q_saut_ligne"))
-RT_LIBERATION(RT_GET_CONST("Q_lettre_n"))
-RT_LIBERATION(RT_GET_CONST("Q_source"))
-RT_LIBERATION(RT_GET_CONST("Q_resultat"))
-RT_LIBERATION(RT_GET_CONST("Q_guillemet"))
-RT_LIBERATION(RT_GET_CONST("Q_slash"))
-RT_LIBERATION(RT_GET_CONST("Q_taille"))
-RT_LIBERATION(RT_GET_CONST("Q_index"))
-RT_LIBERATION(RT_GET_CONST("Q_fin"))
-RT_LIBERATION(RT_GET_CONST("Q_un"))
-RT_LIBERATION(RT_GET_CONST("Q_octet"))
-RT_LIBERATION(RT_GET_CONST("Q_test"))
+RT_RETOUR()
+return 1
+}
+func CSM_VERIFIER()int{
+RT_ENTRER_SCOPE()
+RT_Const_maker("VERIF_TYPE", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("VERIF_TYPE"))
+RT_Const_maker("VERIF_CIBLE", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("VERIF_CIBLE"))
+RT_Const_maker("TYPE", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("TYPE"))
+RT_Set_type(RT_GET_CONST("TYPE"),1)
+RT_Const_maker("VERIFIER_Verificateur", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("VERIFIER_Verificateur"))
+RT_Set_type(RT_GET_CONST("VERIFIER_Verificateur"),3)
+RT_DEPILER_ARGUMENT(RT_GET_CONST("VERIF_TYPE"))
+RT_DEPILER_ARGUMENT(RT_GET_CONST("VERIF_CIBLE"))
+RT_OBTENIR_TYPE(RT_GET_CONST("VERIF_CIBLE"),RT_GET_CONST("TYPE"))
+RT_CONDITION_EGAL(RT_GET_CONST("TYPE"),RT_GET_CONST("VERIF_TYPE"),RT_GET_CONST("VERIFIER_Verificateur"))
+if RT_test_SINON(RT_GET_CONST("VERIFIER_Verificateur")){
+RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("MAUVAIS TYPE"))
+RT_QUITTER(RT_GET_CONST("TEXT"))
+}
+RT_LIBERATION(RT_GET_CONST("VERIF_TYPE"))
+RT_LIBERATION(RT_GET_CONST("VERIF_CIBLE"))
+RT_LIBERATION(RT_GET_CONST("TYPE"))
+RT_LIBERATION(RT_GET_CONST("VERIFIER_Verificateur"))
+RT_RETOUR()
 return 1
 }
 func CSM_ADRESS()int{
+RT_ENTRER_SCOPE()
 RT_Const_maker("ADDRESS_argument_type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ADDRESS_argument_type"))
+RT_LOCAL(RT_GET_CONST("ADDRESS_argument_type"))
 RT_Const_maker("ADDRESS_ARGUMENT_value", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
+RT_LOCAL(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_argument_type"))
 RT_Const_maker("ADDRESS_verification", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ADDRESS_verification"))
+RT_LOCAL(RT_GET_CONST("ADDRESS_verification"))
 RT_Set_type(RT_GET_CONST("ADDRESS_verification"),3)
 RT_Const_maker("AGRS_TYPE_CONST", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("AGRS_TYPE_CONST"))
+RT_LOCAL(RT_GET_CONST("AGRS_TYPE_CONST"))
 RT_Set_type(RT_GET_CONST("AGRS_TYPE_CONST"),1)
 RT_Set_value(RT_GET_CONST("AGRS_TYPE_CONST"),RT_Int_to_byte(int64(7)))
 RT_Const_maker("AGRS_TYPE_ADDRESS", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("AGRS_TYPE_ADDRESS"))
+RT_LOCAL(RT_GET_CONST("AGRS_TYPE_ADDRESS"))
 RT_Set_type(RT_GET_CONST("AGRS_TYPE_ADDRESS"),1)
 RT_Set_value(RT_GET_CONST("AGRS_TYPE_ADDRESS"),RT_Int_to_byte(int64(1)))
 RT_Const_maker("ADDRESS_TEXT", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ADDRESS_TEXT"))
+RT_LOCAL(RT_GET_CONST("ADDRESS_TEXT"))
 RT_Set_type(RT_GET_CONST("ADDRESS_TEXT"),4)
 RT_Set_value(RT_GET_CONST("ADDRESS_TEXT"),RT_String_to_byte("0"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
 RT_Const_maker("ADDRESS_FUSION", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ADDRESS_FUSION"))
+RT_LOCAL(RT_GET_CONST("ADDRESS_FUSION"))
 RT_Set_type(RT_GET_CONST("ADDRESS_FUSION"),4)
+RT_Const_maker("ADDRESS_TYPE", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("ADDRESS_TYPE"))
+RT_Set_type(RT_GET_CONST("ADDRESS_TYPE"),1)
 RT_CONDITION_EGAL(RT_GET_CONST("ADDRESS_argument_type"),RT_GET_CONST("AGRS_TYPE_CONST"),RT_GET_CONST("ADDRESS_verification"))
 if RT_test_SI(RT_GET_CONST("ADDRESS_verification")){
+RT_Set_value(RT_GET_CONST("ADDRESS_TYPE"),RT_Int_to_byte(int64(4)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TYPE"))
+CSM_VERIFIER()
 RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
 RT_Set_value(RT_GET_CONST("ADDRESS_TEXT"),RT_String_to_byte("RT_GET_CONST("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
@@ -681,45 +746,51 @@ RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
 }
 RT_CONDITION_EGAL(RT_GET_CONST("ADDRESS_argument_type"),RT_GET_CONST("AGRS_TYPE_ADDRESS"),RT_GET_CONST("ADDRESS_verification"))
 if RT_test_SI(RT_GET_CONST("ADDRESS_verification")){
+RT_Set_value(RT_GET_CONST("ADDRESS_TYPE"),RT_Int_to_byte(int64(1)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TYPE"))
+CSM_VERIFIER()
 RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
 RT_Set_type(RT_GET_CONST("ADDRESS_FUSION"),1)
 RT_copy(RT_GET_CONST("ADDRESS_ARGUMENT_value"),RT_GET_CONST("ADDRESS_FUSION"))
 RT_Convert(RT_GET_CONST("ADDRESS_FUSION"),4)
 RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_FUSION"))
 }
-RT_LIBERATION(RT_GET_CONST("AGRS_TYPE_ADDRESS"))
-RT_LIBERATION(RT_GET_CONST("AGRS_TYPE_CONST"))
-RT_LIBERATION(RT_GET_CONST("ADDRESS_TEXT"))
-RT_LIBERATION(RT_GET_CONST("ADDRESS_FUSION"))
-RT_LIBERATION(RT_GET_CONST("ADDRESS_verification"))
-RT_LIBERATION(RT_GET_CONST("ADDRESS_argument_type"))
-RT_LIBERATION(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
+RT_RETOUR()
 return 1
 }
 func CSM_Mettre_second()int{
+RT_ENTRER_SCOPE()
 RT_Const_maker("Mettre_second_argument_type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Mettre_second_argument_type"))
+RT_LOCAL(RT_GET_CONST("Mettre_second_argument_type"))
 RT_Const_maker("Mettre_second_ARGUMENT_value", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
+RT_LOCAL(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Mettre_second_argument_type"))
 RT_Const_maker("Mettre_second_verificateur", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Mettre_second_verificateur"))
+RT_LOCAL(RT_GET_CONST("Mettre_second_verificateur"))
 RT_Set_type(RT_GET_CONST("Mettre_second_verificateur"),3)
 RT_Const_maker("ARGS_TYPE_VALEUR_ENTIER", RT_PRO_ADDRESSE_LIBRE())
 RT_ALLOUER(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"))
 RT_Set_type(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"),1)
 RT_Set_value(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"),RT_Int_to_byte(int64(5)))
 RT_Const_maker("Mettre_second_TEXT", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Mettre_second_TEXT"))
+RT_LOCAL(RT_GET_CONST("Mettre_second_TEXT"))
 RT_Set_type(RT_GET_CONST("Mettre_second_TEXT"),4)
 RT_Set_value(RT_GET_CONST("Mettre_second_TEXT"),RT_String_to_byte("RT_Int_to_byte(255)"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TEXT"))
 RT_Const_maker("Mettre_second_FUSION", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Mettre_second_FUSION"))
+RT_LOCAL(RT_GET_CONST("Mettre_second_FUSION"))
 RT_Set_type(RT_GET_CONST("Mettre_second_FUSION"),4)
+RT_Const_maker("Mettre_second_TYPE", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Mettre_second_TYPE"))
+RT_Set_type(RT_GET_CONST("Mettre_second_TYPE"),1)
 RT_CONDITION_EGAL(RT_GET_CONST("Mettre_second_argument_type"),RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"),RT_GET_CONST("Mettre_second_verificateur"))
 if RT_test_SI(RT_GET_CONST("Mettre_second_verificateur")){
+RT_Set_value(RT_GET_CONST("Mettre_second_TYPE"),RT_Int_to_byte(int64(1)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TYPE"))
+CSM_VERIFIER()
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TEXT"))
 RT_Set_value(RT_GET_CONST("Mettre_second_TEXT"),RT_String_to_byte("RT_Int_to_byte(int64("))
 RT_Set_type(RT_GET_CONST("Mettre_second_FUSION"),1)
@@ -737,6 +808,10 @@ RT_Set_type(RT_GET_CONST("ARGS_TYPE_VALEUR_TEXT"),1)
 RT_Set_value(RT_GET_CONST("ARGS_TYPE_VALEUR_TEXT"),RT_Int_to_byte(int64(6)))
 RT_CONDITION_EGAL(RT_GET_CONST("Mettre_second_argument_type"),RT_GET_CONST("ARGS_TYPE_VALEUR_TEXT"),RT_GET_CONST("Mettre_second_verificateur"))
 if RT_test_SI(RT_GET_CONST("Mettre_second_verificateur")){
+RT_Set_value(RT_GET_CONST("Mettre_second_TYPE"),RT_Int_to_byte(int64(4)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TYPE"))
+CSM_VERIFIER()
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TEXT"))
 RT_Set_value(RT_GET_CONST("Mettre_second_TEXT"),RT_String_to_byte("RT_String_to_byte("))
 RT_copy(RT_GET_CONST("Mettre_second_ARGUMENT_value"),RT_GET_CONST("Mettre_second_FUSION"))
@@ -755,6 +830,10 @@ RT_Set_type(RT_GET_CONST("ARGS_TYPE_VALEUR_CARATERE"),1)
 RT_Set_value(RT_GET_CONST("ARGS_TYPE_VALEUR_CARATERE"),RT_Int_to_byte(int64(8)))
 RT_CONDITION_EGAL(RT_GET_CONST("Mettre_second_argument_type"),RT_GET_CONST("ARGS_TYPE_VALEUR_CARATERE"),RT_GET_CONST("Mettre_second_verificateur"))
 if RT_test_SI(RT_GET_CONST("Mettre_second_verificateur")){
+RT_Set_value(RT_GET_CONST("Mettre_second_TYPE"),RT_Int_to_byte(int64(2)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TYPE"))
+CSM_VERIFIER()
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TEXT"))
 RT_Set_value(RT_GET_CONST("Mettre_second_TEXT"),RT_String_to_byte("[]byte{"))
 RT_Set_type(RT_GET_CONST("Mettre_second_FUSION"),2)
@@ -773,6 +852,10 @@ RT_Set_type(RT_GET_CONST("ARGS_TYPE_BOOLEEN"),1)
 RT_Set_value(RT_GET_CONST("ARGS_TYPE_BOOLEEN"),RT_Int_to_byte(int64(9)))
 RT_CONDITION_EGAL(RT_GET_CONST("Mettre_second_argument_type"),RT_GET_CONST("ARGS_TYPE_BOOLEEN"),RT_GET_CONST("Mettre_second_verificateur"))
 if RT_test_SI(RT_GET_CONST("Mettre_second_verificateur")){
+RT_Set_value(RT_GET_CONST("Mettre_second_TYPE"),RT_Int_to_byte(int64(3)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TYPE"))
+CSM_VERIFIER()
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TEXT"))
 RT_Set_value(RT_GET_CONST("Mettre_second_TEXT"),RT_String_to_byte("RT_Bool_to_byte("))
 RT_Const_maker("M_temp", RT_PRO_ADDRESSE_LIBRE())
@@ -781,8 +864,7 @@ RT_Set_type(RT_GET_CONST("M_temp"),3)
 RT_copy(RT_GET_CONST("Mettre_second_ARGUMENT_value"),RT_GET_CONST("M_temp"))
 if RT_test_SI(RT_GET_CONST("M_temp")){
 RT_Set_value(RT_GET_CONST("Mettre_second_FUSION"),RT_String_to_byte("true"))
-}
-if RT_test_SINON(RT_GET_CONST("M_temp")){
+}else{
 RT_Set_value(RT_GET_CONST("Mettre_second_FUSION"),RT_String_to_byte("false"))
 }
 RT_LIBERATION(RT_GET_CONST("M_temp"))
@@ -792,19 +874,16 @@ RT_FUSION_TEXT(RT_GET_CONST("Mettre_second_TEXT"),RT_GET_CONST("Mettre_second_FU
 RT_EMPILER_ARGUMENT(RT_GET_CONST("Mettre_second_TEXT"))
 }
 RT_LIBERATION(RT_GET_CONST("ARGS_TYPE_BOOLEEN"))
-RT_LIBERATION(RT_GET_CONST("Mettre_second_argument_type"))
-RT_LIBERATION(RT_GET_CONST("Mettre_second_ARGUMENT_value"))
-RT_LIBERATION(RT_GET_CONST("Mettre_second_verificateur"))
-RT_LIBERATION(RT_GET_CONST("Mettre_second_TEXT"))
-RT_LIBERATION(RT_GET_CONST("Mettre_second_FUSION"))
+RT_RETOUR()
 return 1
 }
 func CSM_CONST()int{
+RT_ENTRER_SCOPE()
 RT_Const_maker("CONST_verificateur", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("CONST_verificateur"))
+RT_LOCAL(RT_GET_CONST("CONST_verificateur"))
 RT_Set_type(RT_GET_CONST("CONST_verificateur"),3)
 RT_Const_maker("ARGS_PRO_ADDRESSE_LIBRE", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ARGS_PRO_ADDRESSE_LIBRE"))
+RT_LOCAL(RT_GET_CONST("ARGS_PRO_ADDRESSE_LIBRE"))
 RT_Set_type(RT_GET_CONST("ARGS_PRO_ADDRESSE_LIBRE"),1)
 RT_Set_value(RT_GET_CONST("ARGS_PRO_ADDRESSE_LIBRE"),RT_Int_to_byte(int64(2)))
 RT_CONDITION_EGAL(RT_GET_CONST("Second_args_type"),RT_GET_CONST("ARGS_PRO_ADDRESSE_LIBRE"),RT_GET_CONST("CONST_verificateur"))
@@ -817,8 +896,7 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(", RT_PRO_ADDRESSE_LIBRE())\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
-}
-if RT_test_SINON(RT_GET_CONST("CONST_verificateur")){
+}else{
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Const_maker("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
 CSM_QUOTE()
@@ -834,16 +912,16 @@ RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 }
-RT_LIBERATION(RT_GET_CONST("ARGS_PRO_ADDRESSE_LIBRE"))
-RT_LIBERATION(RT_GET_CONST("CONST_verificateur"))
+RT_RETOUR()
 return 1
 }
 func CSM_MEMSIZE()int{
+RT_ENTRER_SCOPE()
 RT_Const_maker("MEMSIZE_verifier", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("MEMSIZE_verifier"))
+RT_LOCAL(RT_GET_CONST("MEMSIZE_verifier"))
 RT_Set_type(RT_GET_CONST("MEMSIZE_verifier"),3)
 RT_Const_maker("ARGS_TYPE_VALEUR_ENTIER", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"))
+RT_LOCAL(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"))
 RT_Set_type(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"),1)
 RT_Set_value(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"),RT_Int_to_byte(int64(5)))
 RT_CONDITION_EGAL(RT_GET_CONST("First_args_type"),RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"),RT_GET_CONST("MEMSIZE_verifier"))
@@ -861,11 +939,11 @@ if RT_test_SINON(RT_GET_CONST("MEMSIZE_verifier")){
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("//TAILLE MEMOIRE DOIS AVOIRE UNE VALEUR ENTIERE\n"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 }
-RT_LIBERATION(RT_GET_CONST("MEMSIZE_verifier"))
-RT_LIBERATION(RT_GET_CONST("ARGS_TYPE_VALEUR_ENTIER"))
+RT_RETOUR()
 return 1
 }
 func CSM_TYPE()int{
+RT_ENTRER_SCOPE()
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Set_type("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -881,9 +959,11 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_METTRE()int{
+RT_ENTRER_SCOPE()
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Set_value("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -900,27 +980,33 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_FONC()int{
+RT_ENTRER_SCOPE()
 RT_copy(RT_GET_CONST("First_args_value"),RT_GET_CONST("FUSION"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("func CSM_"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
-RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte("()int{\n"))
+RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte("()int{\nRT_ENTRER_SCOPE()\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_EXECUTER()int{
+RT_ENTRER_SCOPE()
 RT_copy(RT_GET_CONST("First_args_value"),RT_GET_CONST("FUSION"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("CSM_"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte("()\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_SI()int{
+RT_ENTRER_SCOPE()
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("if RT_test_SI("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -930,9 +1016,11 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte("){\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_SINON()int{
+RT_ENTRER_SCOPE()
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("if RT_test_SINON("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -942,9 +1030,11 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte("){\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_CONVERTIRE()int{
+RT_ENTRER_SCOPE()
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Convert("))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -960,9 +1050,11 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_UNE_OPERATION()int{
+RT_ENTRER_SCOPE()
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
 CSM_ADRESS()
@@ -971,9 +1063,11 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_TROIS_OPERATION()int{
+RT_ENTRER_SCOPE()
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
 CSM_ADRESS()
@@ -996,9 +1090,11 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_DEUX_OPERATION()int{
+RT_ENTRER_SCOPE()
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
 CSM_ADRESS()
@@ -1014,16 +1110,20 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_GOFUNC()int{
+RT_ENTRER_SCOPE()
 RT_copy(RT_GET_CONST("First_args_value"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte("()\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_QUATRE_OPERATION()int{
+RT_ENTRER_SCOPE()
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
 CSM_ADRESS()
@@ -1053,28 +1153,30 @@ RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("FUSION"),RT_String_to_byte(")\n"))
 RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
 return 1
 }
 func CSM_Transform()int{
+RT_ENTRER_SCOPE()
 //non valid line
 RT_Const_maker("Instruction_Type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Instruction_Type"))
+RT_LOCAL(RT_GET_CONST("Instruction_Type"))
 RT_Const_maker("First_args_type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("First_args_type"))
+RT_LOCAL(RT_GET_CONST("First_args_type"))
 RT_Const_maker("Second_args_type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Second_args_type"))
+RT_LOCAL(RT_GET_CONST("Second_args_type"))
 RT_Const_maker("Third_args_type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Third_args_type"))
+RT_LOCAL(RT_GET_CONST("Third_args_type"))
 RT_Const_maker("Forths_args_type", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Forths_args_type"))
+RT_LOCAL(RT_GET_CONST("Forths_args_type"))
 RT_Const_maker("First_args_value", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("First_args_value"))
+RT_LOCAL(RT_GET_CONST("First_args_value"))
 RT_Const_maker("Second_args_value", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Second_args_value"))
+RT_LOCAL(RT_GET_CONST("Second_args_value"))
 RT_Const_maker("Third_args_value", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Third_args_value"))
+RT_LOCAL(RT_GET_CONST("Third_args_value"))
 RT_Const_maker("Forths_args_value", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Forths_args_value"))
+RT_LOCAL(RT_GET_CONST("Forths_args_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Instruction_Type"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Second_args_type"))
@@ -1085,13 +1187,13 @@ RT_DEPILER_ARGUMENT(RT_GET_CONST("Second_args_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Third_args_value"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("Forths_args_value"))
 RT_Const_maker("Verificateur", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("Verificateur"))
+RT_LOCAL(RT_GET_CONST("Verificateur"))
 RT_Set_type(RT_GET_CONST("Verificateur"),3)
 RT_Const_maker("TEXT", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("TEXT"))
+RT_LOCAL(RT_GET_CONST("TEXT"))
 RT_Set_type(RT_GET_CONST("TEXT"),4)
 RT_Const_maker("FUSION", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("FUSION"))
+RT_LOCAL(RT_GET_CONST("FUSION"))
 RT_Set_type(RT_GET_CONST("FUSION"),4)
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("//non valid line\n"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
@@ -1197,7 +1299,7 @@ RT_Set_value(RT_GET_CONST("INSTRUCTION_RETOUR"),RT_Int_to_byte(int64(17)))
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_GET_CONST("INSTRUCTION_RETOUR"),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
-RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("return 1\n}\n"))
+RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_RETOUR()\nreturn 1\n}\n"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 }
 RT_LIBERATION(RT_GET_CONST("INSTRUCTION_RETOUR"))
@@ -1625,19 +1727,30 @@ RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_QUITTER("))
 CSM_UNE_OPERATION()
 }
 RT_LIBERATION(RT_GET_CONST("INSTRUCTION_QUITTER"))
+RT_Const_maker("INSTRUCTION_AUTREMENT", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("INSTRUCTION_AUTREMENT"))
+RT_Set_type(RT_GET_CONST("INSTRUCTION_AUTREMENT"),1)
+RT_Set_value(RT_GET_CONST("INSTRUCTION_AUTREMENT"),RT_Int_to_byte(int64(50)))
+RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_GET_CONST("INSTRUCTION_AUTREMENT"),RT_GET_CONST("Verificateur"))
+if RT_test_SI(RT_GET_CONST("Verificateur")){
+RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("}else{\n"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+}
+RT_LIBERATION(RT_GET_CONST("INSTRUCTION_AUTREMENT"))
+RT_Const_maker("INSTRUCTION_LOCAL", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("INSTRUCTION_LOCAL"))
+RT_Set_type(RT_GET_CONST("INSTRUCTION_LOCAL"),1)
+RT_Set_value(RT_GET_CONST("INSTRUCTION_LOCAL"),RT_Int_to_byte(int64(51)))
+RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_GET_CONST("INSTRUCTION_LOCAL"),RT_GET_CONST("Verificateur"))
+if RT_test_SI(RT_GET_CONST("Verificateur")){
+RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LOCAL("))
+CSM_UNE_OPERATION()
+}
+RT_LIBERATION(RT_GET_CONST("INSTRUCTION_LOCAL"))
 //non valid line
-RT_LIBERATION(RT_GET_CONST("Instruction_Type"))
-RT_LIBERATION(RT_GET_CONST("First_args_type"))
-RT_LIBERATION(RT_GET_CONST("First_args_value"))
-RT_LIBERATION(RT_GET_CONST("Second_args_type"))
-RT_LIBERATION(RT_GET_CONST("Second_args_value"))
-RT_LIBERATION(RT_GET_CONST("Third_args_type"))
-RT_LIBERATION(RT_GET_CONST("Third_args_value"))
-RT_LIBERATION(RT_GET_CONST("Forths_args_type"))
-RT_LIBERATION(RT_GET_CONST("Forths_args_value"))
-RT_LIBERATION(RT_GET_CONST("Verificateur"))
-RT_LIBERATION(RT_GET_CONST("TEXT"))
-RT_LIBERATION(RT_GET_CONST("FUSION"))
+RT_RETOUR()
 return 1
 }
 //non valid line

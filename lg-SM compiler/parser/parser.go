@@ -69,6 +69,8 @@ const(
 	INSTRUCTION_LIBERATION = 47
 	INSTRUCTION_OBTENIR_TYPE = 48
 	INSTRUCTION_QUITTER = 49
+	INSTRUCTION_AUTREMENT = 50
+	INSTRUCTION_LOCAL = 51
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -170,6 +172,8 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_LIBERATION : return "LIBERATION"
 	case INSTRUCTION_OBTENIR_TYPE : return "OBTENIR_TYPE"
 	case INSTRUCTION_QUITTER : return "QUITTER"
+	case INSTRUCTION_AUTREMENT : return "AUTREMENT"
+	case INSTRUCTION_LOCAL : return  "LOCAL"
     default: return "UNKNOWN"
     }
 }
@@ -760,6 +764,19 @@ func line_to_instruction(line string)Instruction{
 				return BaseInst
 			}
 			Type = INSTRUCTION_QUITTER
+			argumentA = GetAdress(parts[1])
+		case "AUTREMENT":
+			if len(parts) < 1{
+				fmt.Println("Erreur : argument manquant")
+				return BaseInst
+			}
+			Type = INSTRUCTION_AUTREMENT
+		case "LOCAL":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_LOCAL
 			argumentA = GetAdress(parts[1])
 		}
 
