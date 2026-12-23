@@ -305,9 +305,32 @@ func RT_Get_List_Element(address int,index_address int,target int){
 	RT_Verify_Tape(index_address)
 	RT_Verify_Tape(target)
 
+	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(RT_Get_value(address)) - 1{
+		RT_Set_value(address, append(RT_Get_value(address),byte(0)))
+	}
+
 	data := RT_Get_value(address)[RT_Byte_to_int(RT_Get_value(index_address))]
 
+	
+
 	RT_Set_value(target, []byte{data})
+}
+
+func RT_QUITTER(address int){
+	RT_Verify_Tape(address)
+
+	if RT_GetType(address) != TYPE_TEXT{
+		panic("QUITTER doit avoir un TEXT")
+	}
+
+	panic(RT_Byte_to_string(RT_Get_value(address)))
+}
+
+func RT_OBTENIR_TYPE(address int , target int){
+	RT_Verify_Tape(address)
+	RT_Verify_Tape(target)
+
+	RT_Set_value(target , RT_Int_to_byte(int64(RT_GetType(address))))
 }
 
 func RT_Int_to_byte(value int64) []byte{

@@ -105,17 +105,16 @@ TYPE @Mettre_second_FUSION TEXT
 
 CONDITION_EGAL @Mettre_second_argument_type @ARGS_TYPE_VALEUR_ENTIER @Mettre_second_verificateur
 SI @Mettre_second_verificateur
-DEPILER_ARGUMENT @Mettre_second_TEXT
-METTRE @Mettre_second_TEXT <RT_Int_to_byte(int64(>
-TYPE @Mettre_second_FUSION ENTIER
-COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
-CONVERTIRE @Mettre_second_FUSION TEXT
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
-METTRE @Mettre_second_FUSION <))>
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
+    DEPILER_ARGUMENT @Mettre_second_TEXT
+    METTRE @Mettre_second_TEXT <RT_Int_to_byte(int64(>
+    TYPE @Mettre_second_FUSION ENTIER
+    COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
+    CONVERTIRE @Mettre_second_FUSION TEXT
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
+    METTRE @Mettre_second_FUSION <))>
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
 
-EMPILER_ARGUMENT @Mettre_second_TEXT
-
+    EMPILER_ARGUMENT @Mettre_second_TEXT
 FIN
 
 LIBERATION @ARGS_TYPE_VALEUR_ENTIER
@@ -128,18 +127,17 @@ METTRE @ARGS_TYPE_VALEUR_TEXT 6
 CONDITION_EGAL @Mettre_second_argument_type @ARGS_TYPE_VALEUR_TEXT @Mettre_second_verificateur
 
 SI @Mettre_second_verificateur
-DEPILER_ARGUMENT @Mettre_second_TEXT
-METTRE @Mettre_second_TEXT <RT_String_to_byte(>
-COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
-EMPILER_ARGUMENT @Mettre_second_FUSION
-EXECUTER QUOTE
-DEPILER_ARGUMENT @Mettre_second_FUSION
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
-METTRE @Mettre_second_FUSION <)>
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
+    DEPILER_ARGUMENT @Mettre_second_TEXT
+    METTRE @Mettre_second_TEXT <RT_String_to_byte(>
+    COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
+    EMPILER_ARGUMENT @Mettre_second_FUSION
+    EXECUTER QUOTE
+    DEPILER_ARGUMENT @Mettre_second_FUSION
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
+    METTRE @Mettre_second_FUSION <)>
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
 
-EMPILER_ARGUMENT @Mettre_second_TEXT
-
+    EMPILER_ARGUMENT @Mettre_second_TEXT
 FIN
 
 LIBERATION @ARGS_TYPE_VALEUR_TEXT
@@ -152,21 +150,20 @@ METTRE @ARGS_TYPE_VALEUR_CARATERE 8
 CONDITION_EGAL @Mettre_second_argument_type @ARGS_TYPE_VALEUR_CARATERE @Mettre_second_verificateur
 
 SI @Mettre_second_verificateur
-DEPILER_ARGUMENT @Mettre_second_TEXT
-METTRE @Mettre_second_TEXT <[]byte{>
+    DEPILER_ARGUMENT @Mettre_second_TEXT
+    METTRE @Mettre_second_TEXT <[]byte{>
 
-TYPE @Mettre_second_FUSION CARATERE
-COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
-TYPE @Mettre_second_FUSION ENTIER // pour que 'a' sois traduis en 65
-CONVERTIRE @Mettre_second_FUSION TEXT
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
+    TYPE @Mettre_second_FUSION CARATERE
+    COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
+    TYPE @Mettre_second_FUSION ENTIER // pour que 'a' sois traduis en 65
+    CONVERTIRE @Mettre_second_FUSION TEXT
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
 
 
-METTRE @Mettre_second_FUSION <}>
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
+    METTRE @Mettre_second_FUSION <}>
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
 
-EMPILER_ARGUMENT @Mettre_second_TEXT
-
+    EMPILER_ARGUMENT @Mettre_second_TEXT
 FIN
 
 LIBERATION @ARGS_TYPE_VALEUR_CARATERE
@@ -179,34 +176,27 @@ METTRE @ARGS_TYPE_BOOLEEN 9
 CONDITION_EGAL @Mettre_second_argument_type @ARGS_TYPE_BOOLEEN @Mettre_second_verificateur
 
 SI @Mettre_second_verificateur
-DEPILER_ARGUMENT @Mettre_second_TEXT
-METTRE @Mettre_second_TEXT <RT_Bool_to_byte(>
+    DEPILER_ARGUMENT @Mettre_second_TEXT
+    METTRE @Mettre_second_TEXT <RT_Bool_to_byte(>
 
-@M_temp PRO_ADDRESSE_LIBRE
-ALLOUER @M_temp
-TYPE @M_temp BOOLEEN
-COPIER @Mettre_second_ARGUMENT_value @M_temp
+    @M_temp PRO_ADDRESSE_LIBRE
+    ALLOUER @M_temp
+    TYPE @M_temp BOOLEEN
+    COPIER @Mettre_second_ARGUMENT_value @M_temp
 
+    SI @M_temp
+        METTRE @Mettre_second_FUSION <true>
+    FIN
+    SINON @M_temp
+        METTRE @Mettre_second_FUSION <false>
+    FIN
+    LIBERATION @M_temp
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
 
+    METTRE @Mettre_second_FUSION <)>
+    FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
 
-SI @M_temp
-METTRE @Mettre_second_FUSION <true>
-FIN
-SI @Mettre_second_verificateur // car chaque fin ferme tout les si
-SINON @M_temp
-METTRE @Mettre_second_FUSION <false>
-FIN
-SI @Mettre_second_verificateur // car chaque fin ferme tout les si
-LIBERATION @M_temp
-
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
-
-
-METTRE @Mettre_second_FUSION <)>
-FUSIONER @Mettre_second_TEXT @Mettre_second_FUSION @Mettre_second_TEXT
-
-EMPILER_ARGUMENT @Mettre_second_TEXT
-
+    EMPILER_ARGUMENT @Mettre_second_TEXT
 FIN
 
 LIBERATION @ARGS_TYPE_BOOLEEN
@@ -421,43 +411,6 @@ FUSIONER @TEXT @FUSION @TEXT
 EMPILER_ARGUMENT @TEXT
 
 RETOUR
-
-FONCTION FIN
-
-METTRE @TEXT <>
-
-@FIN_index PRO_ADDRESSE_LIBRE
-ALLOUER @FIN_index
-TYPE @FIN_index ENTIER
-METTRE @FIN_index 0
-
-@FIN_verificateur PRO_ADDRESSE_LIBRE
-ALLOUER @FIN_verificateur
-TYPE @FIN_verificateur BOOLEEN
-
-@FIN_un PRO_ADDRESSE_LIBRE
-ALLOUER @FIN_un
-TYPE @FIN_un ENTIER
-METTRE @FIN_un 1
-
-REPETER
-    CONDITION_EGAL @FIN_index @First_args_value @FIN_verificateur
-    SI @FIN_verificateur
-        SAUT
-    FIN    
-    AJOUTER @FIN_index @FIN_un @FIN_index
-
-    METTRE @FUSION <}\n>
-    FUSIONER @TEXT @FUSION @TEXT
-FIN_REPETITION
-EMPILER_ARGUMENT @TEXT
-
-LIBERATION @FIN_index
-LIBERATION @FIN_un
-LIBERATION @FIN_verificateur
-
-RETOUR
-
 
 FONCTION CONVERTIRE
 
@@ -865,7 +818,9 @@ METTRE @INSTRUCTION_FIN 21
 CONDITION_EGAL @Instruction_Type @INSTRUCTION_FIN @Verificateur
 SI @Verificateur
 DEPILER_ARGUMENT @TEXT
-EXECUTER FIN
+
+METTRE @TEXT <}\n>
+EMPILER_ARGUMENT @TEXT
 
 FIN
 
@@ -1374,6 +1329,36 @@ EXECUTER UNE_OPERATION
 FIN
 
 LIBERATION @INSTRUCTION_LIBERATION
+
+@INSTRUCTION_OBTENIR_TYPE PRO_ADDRESSE_LIBRE
+ALLOUER @INSTRUCTION_OBTENIR_TYPE
+TYPE @INSTRUCTION_OBTENIR_TYPE ENTIER
+METTRE @INSTRUCTION_OBTENIR_TYPE 48
+
+CONDITION_EGAL @Instruction_Type @INSTRUCTION_OBTENIR_TYPE @Verificateur
+SI @Verificateur
+DEPILER_ARGUMENT @TEXT
+METTRE @TEXT <RT_OBTENIR_TYPE(>
+EXECUTER DEUX_OPERATION
+
+FIN
+
+LIBERATION @INSTRUCTION_OBTENIR_TYPE
+
+@INSTRUCTION_QUITTER PRO_ADDRESSE_LIBRE
+ALLOUER @INSTRUCTION_QUITTER
+TYPE @INSTRUCTION_QUITTER ENTIER
+METTRE @INSTRUCTION_QUITTER 49
+
+CONDITION_EGAL @Instruction_Type @INSTRUCTION_QUITTER @Verificateur
+SI @Verificateur
+DEPILER_ARGUMENT @TEXT
+METTRE @TEXT <RT_QUITTER(>
+EXECUTER UNE_OPERATION
+
+FIN
+
+LIBERATION @INSTRUCTION_QUITTER
 
 // liberation
 LIBERATION @Instruction_Type

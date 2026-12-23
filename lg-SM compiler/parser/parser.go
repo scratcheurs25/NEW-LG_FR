@@ -67,6 +67,8 @@ const(
 	INSTRUCTION_LONGUEUR = 45
 	INSTRUCTION_PORTION = 46
 	INSTRUCTION_LIBERATION = 47
+	INSTRUCTION_OBTENIR_TYPE = 48
+	INSTRUCTION_QUITTER = 49
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -115,8 +117,6 @@ var(
 		Type:0,
 		Args: BaseArgs,
 	}
-
-	GLOBAL_CONTER = 0
 )
 
 func GetInstructionName(t int) string { // debug
@@ -168,6 +168,8 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_LONGUEUR : return "LONGEUR"
 	case INSTRUCTION_PORTION: return "PORTION"
 	case INSTRUCTION_LIBERATION : return "LIBERATION"
+	case INSTRUCTION_OBTENIR_TYPE : return "OBTENIR_TYPE"
+	case INSTRUCTION_QUITTER : return "QUITTER"
     default: return "UNKNOWN"
     }
 }
@@ -242,7 +244,6 @@ func GetTypeType(word string)Argument{
 }
 
 func GetConstType(word string) (bool , Argument){
-
 			if strings.HasPrefix(word,"@"){
 				return true , Argument{
 					Type: ARGS_TYPE_CONST,
@@ -574,7 +575,7 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_SI
 		    argumentA = GetAdress(parts[1])
-			GLOBAL_CONTER++
+
 
 		case "SINON":
 			if len(parts) < 2{
@@ -583,15 +584,9 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_SINON
 		    argumentA = GetAdress(parts[1])
-			GLOBAL_CONTER++
 
 		case "FIN":
 			Type = INSTRUCTION_FIN
-		    argumentA = Argument{
-				Type: ARGS_TYPE_VALEUR_ENTIER,
-				Value: GLOBAL_CONTER,
-			}
-			GLOBAL_CONTER = 0
 		case "REPETER":
 			Type = INSTRUCTION_REPETER
 		case "SAUT":
@@ -750,6 +745,21 @@ func line_to_instruction(line string)Instruction{
 				return BaseInst
 			}
 			Type = INSTRUCTION_LIBERATION
+			argumentA = GetAdress(parts[1])
+		case "OBTENIR_TYPE":
+			if len(parts) < 3{
+				fmt.Println("Erreur : argument manquant")
+				return BaseInst
+			}
+			Type = INSTRUCTION_OBTENIR_TYPE
+			argumentA = GetAdress(parts[1])
+			argumentB = GetAdress(parts[2])
+		case "QUITTER":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return BaseInst
+			}
+			Type = INSTRUCTION_QUITTER
 			argumentA = GetAdress(parts[1])
 		}
 

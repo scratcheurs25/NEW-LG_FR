@@ -102,6 +102,21 @@ The program prints `10`. Even though both source files are in the same folder, t
 - The entire rest of the line is the path, including any spaces. Put comments on separate lines and avoid trailing spaces. Compilation stops if the file cannot be read.
 - Only imports in the main source file are expanded. Import each dependency there once. Repeating an import inserts the same code again and can duplicate function definitions.
 
+## 2.3 Stopping on an error with `QUITTER`
+
+`QUITTER @message` stops the entire program, including when called inside a loop or function. Store the error message in a `TEXT` slot. A numeric operand such as `QUITTER 0` refers to memory address 0.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@message 0
+TYPE @message TEXT
+METTRE @message <Crochet fermant manquant>
+QUITTER @message
+```
+
+The Go runtime writes `panic: Crochet fermant manquant` and a stack trace to standard error. The compiled executable exits with a nonzero status (2 in the Windows tests). Passing any other slot type triggers `panic: QUITTER doit avoir un TEXT`. To exit only the current loop, use `SAUT`.
+
 ---
 
 # 3. Memory management
@@ -277,11 +292,11 @@ The `TYPE` instruction associates a memory address with a type.
 | LG-SM type | Go equivalent | Runtime constant |
 |---|---|---|
 | `NULL` | Unset slot type | `TYPE_NULL` (0) |
-| `ENTIER` | `int64` | `TYPE_ENTIER` |
-| `CARATERE` | `byte` | `TYPE_CHARATER` |
-| `BOOLEEN` | `bool` | `TYPE_BOOLEEN` |
-| `TEXT` | `string` | `TYPE_TEXT` |
-| `LISTE` | `[]byte` | `TYPE_LIST` |
+| `ENTIER` | `int64` | `TYPE_ENTIER` (1) |
+| `CARATERE` | `byte` | `TYPE_CHARATER` (2) |
+| `BOOLEEN` | `bool` | `TYPE_BOOLEEN` (3) |
+| `TEXT` | `string` | `TYPE_TEXT` (4) |
+| `LISTE` | `[]byte` | `TYPE_LIST` (5) |
 
 The actual runtime representation of these values is `[]byte`.
 
@@ -320,6 +335,24 @@ AFFICHER @message
 The program prints `Bonjour` because restoring `TEXT` makes the original bytes available as text again. To clear the bytes, use `EFFACER @message`. To make the slot available for allocation, use `LIBERER @message`.
 
 `NULL` is a type marker. It cannot be assigned as a literal with `METTRE`. Use `METTRE @message <NULL>` to store the four letters as text.
+
+### Reading a type with `OBTENIR_TYPE`
+
+`OBTENIR_TYPE @source @destination` writes the numeric type code from section 4.1 into the destination. Declare the destination as `ENTIER` first. The instruction replaces its bytes and preserves its declared type. Use a separate destination to keep the source value intact.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 2
+@source 0
+@destination 1
+TYPE @source TEXT
+TYPE @destination ENTIER
+OBTENIR_TYPE @source @destination
+CONVERTIRE @destination TEXT
+AFFICHER @destination
+```
+
+This prints `4` because the source has type `TEXT`, even though it contains no text yet. A newly initialized slot with type `NULL` returns `0`.
 
 ## 4.3 Assigning values
 
@@ -1118,6 +1151,7 @@ The current implementation copies the value bytes. It does not automatically cop
 | `@name` | Address | Declares an address constant. |
 | `TAILLE_MEMOIRE` | Size | Initializes the memory tape. |
 | `TYPE` | Address, Type | Sets the slot type. `TYPE @address NULL` resets it while preserving the bytes and allocation status. |
+| `OBTENIR_TYPE` | Source, Destination | Writes the source type code (0–5) into an `ENTIER` slot. |
 | `METTRE` | Address, Value | Assigns a value. |
 | `CONVERTIRE` | Address, Type | Converts a value. |
 | `ALLOUER` | Address | Marks memory as occupied. |
@@ -1173,6 +1207,7 @@ The current implementation copies the value bytes. It does not automatically cop
 | `FIN` | None | Closes conditional blocks. |
 | `REPETER` | None | Starts an infinite loop. |
 | `SAUT` | None | Breaks the current loop. |
+| `QUITTER` | Message | Stops the program with a runtime error using the message in a `TEXT` slot. |
 | `FIN_REPETITION` | None | Ends a loop. |
 
 ## Functions and stacks
@@ -1214,6 +1249,8 @@ Some important runtime functions:
 | `RT_Get_List_Element()` | Reads a byte at a given index into a destination slot. |
 | `RT_Set_type()` | Sets a memory slot's type. |
 | `RT_GetType()` | Retrieves a memory slot's type. |
+| `RT_OBTENIR_TYPE()` | Writes the source type code into the destination slot. |
+| `RT_QUITTER()` | Raises a Go panic with the message stored in a text slot. |
 | `RT_Convert()` | Performs type conversion. |
 | `RT_AJOUTER()` | Performs addition. |
 | `RT_SOUSTRAIRE()` | Performs subtraction. |
@@ -1266,6 +1303,8 @@ LG-SM is under active development.
 - [x] Reading files (`LIRE`)
 - [x] Creating and overwriting files (`ECRIRE`)
 - [x] Type conversion
+- [x] Reading the type of a slot (`OBTENIR_TYPE`)
+- [x] Stopping on an error (`QUITTER`)
 - [x] Character extraction
 - [x] Text concatenation (`FUSIONER`)
 - [x] Text length in bytes (`LONGUEUR`)
