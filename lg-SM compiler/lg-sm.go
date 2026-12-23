@@ -17,7 +17,6 @@ type Args struct {
 	LogName  string `arg:"--log" help:"compilation log file"`
 	IsLibrary bool `arg:"--Libs" help:"compilation is a library"`
 	NoRuntime bool `arg:"--NoRuntime" help:"compile with no runtime , useful for library"`
-	TestGenerator bool `arg:"--TestGenerator" help:"compile with the self-host generator file"`
 	PACKAGEGO string `arg:"--package" default:"main" help:"set the package of the go output"`
 }
 
@@ -139,15 +138,9 @@ func main() {
 		GENERER_CODE = "package main\n"
 	}
 
-	if args.TestGenerator {
     	generator.RT_Make_Mem(1024) //TAILLE_MEMOIRE 1024
-	}
 	for _, inst := range instruction{
 	//	instruction[i].Print(output)
-		if !args.TestGenerator{
-			GENERER_CODE += generator.Transform(inst)
-			continue
-		}
 		avant := len(generator.RT_ARG_STACK)
 
 		ParserInstructionToTestGeneratorArgument(inst)

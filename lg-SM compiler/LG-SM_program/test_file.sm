@@ -6,7 +6,7 @@ TAILLE_MEMOIRE 1024
 @a PRO_ADDRESSE_LIBRE
 ALLOUER @a
 TYPE @a TEXT
-METTRE @a <test.txt>
+METTRE @a <out/test.txt>
 
 @text PRO_ADDRESSE_LIBRE
 ALLOUER @text
