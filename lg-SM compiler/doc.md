@@ -104,7 +104,7 @@ The program prints `10`. Even though both source files are in the same folder, t
 
 ## 2.3 Stopping on an error with `QUITTER`
 
-`QUITTER @message` stops the entire program, including when called inside a loop or function. Store the error message in a `TEXT` slot. A numeric operand such as `QUITTER 0` refers to memory address 0.
+`QUITTER @message` stops the entire program, including when called inside a loop or function. Supply a `TEXT` slot or an immediate such as `QUITTER #<Invalid index>`. A numeric operand such as `QUITTER 0` refers to memory address 0.
 
 ```lg-sm
 EXECUTION
@@ -195,6 +195,8 @@ TYPE 0 ENTIER
 ```
 
 Both instructions reference address 0.
+
+In an input position, `#0` passes the integer zero directly. See [Immediate values](#immediate-values).
 
 ## 3.3 Automatic address allocation
 
@@ -394,6 +396,55 @@ METTRE @character 'A'
 METTRE @boolean vrais
 ```
 
+### Immediate values
+
+Prefix a literal with `#` to use it directly as a read-only input. No space goes after `#`. You can mix addresses and immediate values in the same instruction.
+
+| Input | Meaning |
+|---|---|
+| `10` | Read memory slot 10. |
+| `@count` | Read the slot named `@count`. |
+| `#10`, `#-42` | Pass a signed 64-bit `ENTIER`. |
+| `#<hello world>`, `#<>` | Pass a `TEXT` value, including spaces or an empty string. `\n` inserts a newline. |
+| `#'A'` | Pass a single byte of type `CARATERE`. |
+| `#vrais`, `#faux` | Pass a `BOOLEEN`. |
+
+This program uses one memory slot and prints `30`, `hello world` and `A` on separate lines.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 1
+@total 0
+TYPE @total ENTIER
+AJOUTER #10 #20 @total
+CONVERTIRE @total TEXT
+AFFICHER @total
+SI #vrais
+    AFFICHER #<hello world>
+FIN
+EMPILER #'A'
+DEPILER @total
+CONVERTIRE @total TEXT
+AFFICHER @total
+```
+
+Only the following input positions accept `#`. Count arguments from 1, starting after the instruction name.
+
+| Instructions | Positions |
+|---|---|
+| `AJOUTER`, `SOUSTRAIRE`, `MULTIPLIER`, `DIVISER_ENTIER`, `CONDITION_EGAL`, `CONDITION_INFERIEURE`, `CONDITION_SUPERIEURE`, `BOOLEEN_ET`, `BOOLEEN_OU` | 1 and 2 |
+| `FUSIONER`, `CARATERE`, `ECRIRE` | 1 and 2 |
+| `PORTION` | 1, 2 and 3 |
+| `METTRE_LISTE` | 2 and 3 |
+| `RECUPERER_LISTE` | 2 |
+| `SI`, `SINON`, `BOOLEEN_NON`, `AFFICHER`, `IMPRIMER`, `QUITTER`, `LONGUEUR`, `LIRE`, `COPIER`, `OBTENIR_TYPE`, `EMPILER`, `EMPILER_ARGUMENT` | 1 |
+
+Use the input type required by the instruction. For example, `PORTION #<hello world> #6 #11 @result` writes `world` to a `TEXT` slot. `AJOUTER @count #1 @count` increments an existing integer. `OBTENIR_TYPE #vrais @type` writes `3` to an integer slot.
+
+**Write targets require addresses.** `AJOUTER #1 #2 #3` fails because the result needs a writable slot. `TYPE`, `CONVERTIRE` and `DEPILER` also need writable addresses. Keep the existing literal syntax in `METTRE @count 10` and `TAILLE_MEMOIRE 64`. Address declarations such as `@count 0` take an address or `PRO_ADDRESSE_LIBRE`. There are no immediate forms for `NULL` or `LISTE`.
+
+**Parser limits.** Studio flags malformed immediates such as `#` and `#xyz` that the compiler can silently turn into zero. Use `#< >` for a space in text. To compare a space or a less-than sign as a byte, extract it first, for example `CARATERE #0 #< > @space` or `CARATERE #0 #<<> @less`. The parser splits `#' '` at the space and can absorb later arguments after `#'<'`.
+
 ## 4.4 Type conversion
 
 The `CONVERTIRE` instruction changes the type of a memory address.
@@ -437,7 +488,7 @@ Unsupported conversions are not currently implemented.
 
 A `LISTE` stores one byte per element. Indexes start at `0`. A new memory slot declared with `TYPE @numbers LISTE` starts empty.
 
-Both list instructions take three memory addresses. Store the index in an `ENTIER` slot before using it.
+Both list instructions take a list address and an `ENTIER` index. The index can be an immediate. For example, `METTRE_LISTE @numbers #2 #3` writes the byte 3 and `RECUPERER_LISTE @numbers #2 @result` reads it back.
 
 - `METTRE_LISTE @numbers @index @value` writes the first byte of `@value` at the index stored in `@index`. If the index is beyond the end, the list grows and fills any gaps with zeros. Use integers from `0` to `255` to store their exact values.
 - `RECUPERER_LISTE @numbers @index @result` reads one byte into `@result` and keeps its declared type. Declare `@result` as `ENTIER` to use the byte as a number.
@@ -468,7 +519,7 @@ CONVERTIRE @result TEXT
 AFFICHER @result
 ```
 
-**Index limits.** Writes use the full integer index. Reads currently use only its first byte, so index `256` reads index `0`. Use indexes from `0` to `255` for consistent reads and writes. Reading a position that does not exist causes a runtime error.
+**Index limits.** Use nonnegative indices. Both reads and writes grow the list with zero bytes if the index exceeds its current length.
 
 ---
 
@@ -500,9 +551,11 @@ IMPRIMER @text
 Generated runtime calls:
 
 ```go
-RT_Afficher(0)
-RT_IMPRIMER(0)
+RT_Afficher(RT_GET_CONST("text"))
+RT_IMPRIMER(RT_GET_CONST("text"))
 ```
+
+For literal text, use `AFFICHER #<Hello world>` or `IMPRIMER #<Hello world>`. These instructions print the stored bytes. Convert numbers to `TEXT` in a slot to print their decimal representation.
 
 ## 5.2 Reading a full line with `ENTRER`
 
@@ -525,7 +578,7 @@ The runtime removes the line ending (`LF` or `CRLF`) and preserves leading, repe
 
 ## 5.3 Reading a file with `LIRE`
 
-`LIRE @path @destination` reads an entire file at runtime. Both addresses must have type `TEXT`. The first holds the file path, including any extension. The second receives the file contents, replacing its previous value. Spaces and line endings are preserved. An empty file produces empty text.
+`LIRE @path @destination` reads an entire file at runtime. The path can be a `TEXT` slot or an immediate such as `#<test.txt>`. The destination must be a `TEXT` slot. Reading replaces its previous value and preserves spaces and line endings. An empty file produces empty text.
 
 Relative paths start in the running program's working directory. When using `compile.bat`, place `test.txt` in `out` because the script runs the program there.
 
@@ -548,7 +601,7 @@ For example, [test_file.sm](LG-SM_program/test_file.sm) reads `test.txt`, displa
 
 ## 5.4 Writing a file with `ECRIRE`
 
-`ECRIRE @chemin @contenu` writes the contents of the second slot to the path in the first slot. Both slots must have type `TEXT`. The instruction creates the file if it is missing. **If the file already exists, the entire previous contents are overwritten.** Writing empty text leaves a zero-byte file.
+`ECRIRE @chemin @contenu` writes the second input to the path in the first input. Both accept `TEXT` slots or immediates, as in `ECRIRE #<message.txt> #<Bonjour LG-SM>`. The instruction creates the file if it is missing. **If the file already exists, the entire previous contents are overwritten.** Writing empty text leaves a zero-byte file.
 
 ```lg-sm
 EXECUTION
@@ -572,10 +625,10 @@ To append text, read the file with `LIRE @a @text`, use `FUSIONER @text @b @text
 
 LG-SM provides instructions for arithmetic operations.
 
-All arithmetic instructions use three addresses:
+Arithmetic instructions read two integer inputs and write to a destination address. Each input can be an address or an immediate.
 
 ```text
-INSTRUCTION addressA addressB addressResult
+INSTRUCTION inputA inputB addressResult
 ```
 
 The result is stored in the third address.
@@ -674,7 +727,7 @@ Start a conditional block with `SI` or `SINON`. Optionally add a second branch w
 
 ## 7.1 SI
 
-`SI` executes a block if the specified Boolean address is true.
+`SI` executes a block if its Boolean input is true. It accepts a slot or an immediate such as `#vrais`.
 
 Syntax:
 
@@ -708,7 +761,7 @@ FIN
 
 ## 7.2 SINON
 
-`SINON` executes a block if the specified Boolean address is false.
+`SINON` executes a block if its Boolean input is false. It accepts a slot or an immediate such as `#faux`.
 
 Syntax:
 
@@ -1023,7 +1076,7 @@ The `CARATERE` instruction extracts a character from a text using its index.
 Syntax:
 
 ```lg-sm
-CARATERE indexAddress textAddress resultAddress
+CARATERE index text resultAddress
 ```
 
 The index is zero-based.
@@ -1059,7 +1112,7 @@ The runtime uses the index to retrieve a byte from the text.
 
 ## 11.2 Joining text with `FUSIONER`
 
-`FUSIONER @debut @fin @destination` concatenates the first text followed by the second and stores the result in the third slot. All three slots must have type `TEXT`. The instruction adds no separator.
+`FUSIONER @debut @fin @destination` concatenates two `TEXT` inputs without a separator. Either input can be immediate. The destination must be a `TEXT` slot.
 
 ```lg-sm
 EXECUTION
@@ -1080,7 +1133,7 @@ The program prints `Bonjour, Alice`. The space after the comma comes from the fi
 
 ## 11.3 Counting bytes with `LONGUEUR`
 
-`LONGUEUR @texte @taille` counts the bytes in the `TEXT` slot `@texte` and stores the count in the `ENTIER` slot `@taille`. An empty text has length `0`. The runtime stops with an error if either slot has the wrong type.
+`LONGUEUR @texte @taille` counts the bytes in a `TEXT` input and stores the count in the `ENTIER` slot `@taille`. For example, `LONGUEUR #<café> @taille` stores `5`. An empty text has length `0`. The runtime stops with an error if either argument has the wrong type.
 
 ```lg-sm
 EXECUTION
@@ -1099,7 +1152,7 @@ The program prints `5`. In UTF-8, `c`, `a` and `f` take one byte each and `é` t
 
 ## 11.4 Extracting part of a text with `PORTION`
 
-`PORTION @texte @debut @fin @resultat` stores a range of bytes from `@texte` in `@resultat`. All four arguments are addresses. The source and destination must have type `TEXT`. The two index slots must have type `ENTIER`.
+`PORTION @texte @debut @fin @resultat` stores a range of bytes in a `TEXT` destination slot. The `TEXT` input and both `ENTIER` indices can each be an address or an immediate.
 
 Byte indices start at zero. **The start is included and the end is excluded.** The result contains exactly `fin - debut` bytes. Equal indices give an empty text.
 
@@ -1129,12 +1182,12 @@ Keep `0 <= debut <= fin <= byte length`. Invalid indices can stop the program. T
 
 # 12. Memory copying
 
-The `COPIER` instruction copies the value of one memory address into another.
+`COPIER` copies bytes from an address or an immediate into a destination slot, preserving the destination type.
 
 Syntax:
 
 ```lg-sm
-COPIER sourceAddress destinationAddress
+COPIER source destinationAddress
 ```
 
 Example:
@@ -1166,6 +1219,8 @@ The current implementation copies the value bytes. It does not automatically cop
 ---
 
 # 13. Complete instruction reference
+
+See [Immediate values](#immediate-values) for the input positions that accept `#`. Results and other write targets always require addresses.
 
 ## Imports
 
@@ -1201,11 +1256,11 @@ The current implementation copies the value bytes. It does not automatically cop
 
 | Instruction | Arguments | Description |
 |---|---|---|
-| `AFFICHER` | Address | Prints with newline. |
-| `IMPRIMER` | Address | Prints without newline. |
+| `AFFICHER` | Input | Prints with newline. |
+| `IMPRIMER` | Input | Prints without newline. |
 | `ENTRER` | Destination address | Reads a full line, including spaces, into a `TEXT` slot. |
-| `LIRE` | Path address, Destination address | Reads a whole file. Both slots must have type `TEXT`. |
-| `ECRIRE` | Path address, Content address | Creates or overwrites a file. Both slots must have type `TEXT`. |
+| `LIRE` | Path, Destination address | Reads a file from a `TEXT` path into a `TEXT` slot. |
+| `ECRIRE` | Path, Content | Creates or overwrites a file. Both inputs must have type `TEXT`. |
 
 ## Arithmetic
 
@@ -1237,7 +1292,7 @@ The current implementation copies the value bytes. It does not automatically cop
 | `FIN` | None | Closes the innermost conditional block, including its optional `AUTREMENT` branch. |
 | `REPETER` | None | Starts an infinite loop. |
 | `SAUT` | None | Breaks the current loop. |
-| `QUITTER` | Message | Stops the program with a runtime error using the message in a `TEXT` slot. |
+| `QUITTER` | Message | Stops the program with a runtime error using a `TEXT` message. |
 | `FIN_REPETITION` | None | Ends a loop. |
 
 ## Functions and stacks
@@ -1248,9 +1303,9 @@ The current implementation copies the value bytes. It does not automatically cop
 | `EXECUTER` | Name | Calls a function. |
 | `GOFUNC` | Go function name | Emits a direct Go call with no arguments. |
 | `RETOUR` | None | Returns from a function. |
-| `EMPILER` | Address | Pushes onto the normal stack. |
+| `EMPILER` | Input | Pushes a typed value onto the normal stack. |
 | `DEPILER` | Address | Pops from the normal stack. |
-| `EMPILER_ARGUMENT` | Address | Pushes onto the argument stack. |
+| `EMPILER_ARGUMENT` | Input | Pushes a typed value onto the argument stack. |
 | `DEPILER_ARGUMENT` | Address | Pops from the argument stack. |
 
 ## Text operations
@@ -1258,8 +1313,8 @@ The current implementation copies the value bytes. It does not automatically cop
 | Instruction | Arguments | Description |
 |---|---|---|
 | `CARATERE` | Index, Text, Result | Extracts a character. |
-| `FUSIONER` | First text, Second text, Destination | Joins two texts without a separator. All three addresses must refer to `TEXT` slots. |
-| `LONGUEUR` | Text, Destination | Stores the byte count of a `TEXT` slot in an `ENTIER` slot. |
+| `FUSIONER` | First text, Second text, Destination | Joins two `TEXT` inputs without a separator and writes to a `TEXT` slot. |
+| `LONGUEUR` | Text, Destination | Stores the byte count of a `TEXT` input in an `ENTIER` slot. |
 | `PORTION` | Text, Start, End, Destination | Extracts bytes from the start index up to but excluding the end index. |
 
 ---
@@ -1273,6 +1328,9 @@ Some important runtime functions:
 | Runtime function | Purpose |
 |---|---|
 | `RT_Make_Mem()` | Initializes memory. |
+| `RT_MAKE_ADDRESS(index)` | Wraps a numeric address as an `RT_ARGUMENT`. |
+| `RT_GET_CONST(name)` | Resolves a named address as an `RT_ARGUMENT`. |
+| `RT_MAKE_IMMEDIATE(typeCode, bytes)` | Creates a read-only `RT_ARGUMENT` with a type and value. |
 | `RT_Set_value()` | Writes bytes into memory. |
 | `RT_Get_value()` | Reads bytes from memory. |
 | `RT_Set_List_Element()` | Writes a byte at a given index and fills any gaps with zeros. |
@@ -1312,6 +1370,7 @@ LG-SM is under active development.
 - [x] Go code generation
 - [x] Runtime implementation
 - [x] Address-based memory
+- [x] Immediate values (`#`) for integers, text, characters and booleans
 - [x] Integer type
 - [x] Character type
 - [x] Boolean type

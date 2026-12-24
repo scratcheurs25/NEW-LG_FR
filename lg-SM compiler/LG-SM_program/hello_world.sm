@@ -1,7 +1,5 @@
 
 EXECUTION
 TAILLE_MEMOIRE 1024
-@text 0
-TYPE @text TEXT
-METTRE @text <hello world>
-AFFICHER @text
+
+AFFICHER #<hello, world!>

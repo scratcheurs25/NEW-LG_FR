@@ -19,6 +19,13 @@ type RT_MemCase struct{
 type RT_Error struct{
 	Type string
 }
+
+type RT_ARGUMENT struct{
+	IsAddress bool
+	Address int
+	Immediate RT_MemCase
+}
+
 const(
 		TYPE_NULL int8 = 0
 		TYPE_ENTIER int8 = 1
@@ -26,6 +33,7 @@ const(
 		TYPE_BOOLEEN int8 = 3
 		TYPE_TEXT int8 = 4
 		TYPE_LIST int8 = 5
+		
 )
 var (
 	RT_MEMORY_TAPE []RT_MemCase
@@ -37,6 +45,10 @@ var (
 	RT_SCOPE []int
 	RT_LAST_ELEMENT_IN_SCOPE int = 0
 	RT_SCOPE_START []int
+	BASE_CASE RT_MemCase = RT_MemCase{
+			StorageType: 0,
+			Value : []byte{},
+		}
 )
 func RT_Make_Mem(size int){
 	RT_Allouer = make([]bool, size)
@@ -51,40 +63,77 @@ func RT_Const_maker(name string,value int){
     RT_CONST_VAR[name] = value
 }
 
-func RT_GET_CONST(name string)  int{
-	return RT_CONST_VAR[name]
+func RT_GET_CONST(name string) RT_ARGUMENT{
+	return RT_MAKE_ADDRESS(RT_CONST_VAR[name])
+	
 }
-func RT_Verify_Tape(address int ){
-		if len(RT_MEMORY_TAPE) < address - 1 {
-		RT_MakeError("essaie d'acceder a une partie pas dans la memoire deinis")
+func RT_Verify_Tape(address RT_ARGUMENT) {
+    if !address.IsAddress {
+        return
+    }
+
+    if address.Address < 0 ||
+        address.Address >= len(RT_MEMORY_TAPE) {
+        RT_MakeError("Adresse mémoire invalide")
+    }
+}
+
+func RT_Set_type(address RT_ARGUMENT, Type int8){
+	RT_Verify_Tape(address)
+
+	if !address.IsAddress{
+		RT_MakeError("impossible de changer le type d'une valeur immediate")
+	}
+
+	RT_MEMORY_TAPE[address.Address].StorageType = Type
+}// for an instruction like TYPE ENTIER @testVar
+func RT_GetType(address RT_ARGUMENT) int8{
+	RT_Verify_Tape(address)
+	if address.IsAddress{
+		return  RT_MEMORY_TAPE[address.Address].StorageType
+	}else{
+		return address.Immediate.StorageType
 	}
 }
+func RT_GET_CASE(address RT_ARGUMENT) RT_MemCase{
+	RT_Verify_Tape(address)
 
-func RT_Set_type(address int, Type int8){
-	RT_Verify_Tape(address)
-	RT_MEMORY_TAPE[address].StorageType = Type
-}// for an instruction like TYPE ENTIER @testVar
-func RT_GetType(address int) int8{
+	if !address.IsAddress{
+		c := address.Immediate
+        c.Value = append([]byte(nil), c.Value...)
+        return c
+	}
 
-	return  RT_MEMORY_TAPE[address].StorageType
+	return RT_MEMORY_TAPE[address.Address]
 }
-func RT_GET_CASE(address int) RT_MemCase{
+func RT_SET_CASE(address RT_ARGUMENT, mem RT_MemCase){
 	RT_Verify_Tape(address)
-	return RT_MEMORY_TAPE[address]
+
+	if !address.IsAddress{
+		RT_MakeError("imposible de modifier la case memoire d'un immediat")
+	}
+
+	RT_MEMORY_TAPE[address.Address] = mem
 }
-func RT_SET_CASE(address int, mem RT_MemCase){
+func RT_Set_value(address RT_ARGUMENT, value []byte){
 	RT_Verify_Tape(address)
-	RT_MEMORY_TAPE[address] = mem
+
+	if !address.IsAddress{
+		RT_MakeError("imposible de modifier la valeur d'une case memoire d'un immediat")
+	}
+
+
+	RT_MEMORY_TAPE[address.Address].Value = value
 }
-func RT_Set_value(address int, value []byte){
+func RT_Get_value(address RT_ARGUMENT) []byte{
 	RT_Verify_Tape(address)
-	RT_MEMORY_TAPE[address].Value = value
+	if address.IsAddress{
+		return  RT_MEMORY_TAPE[address.Address].Value
+	}else{
+		return append([]byte(nil), address.Immediate.Value...)
+	}
 }
-func RT_Get_value(address int) []byte{
-	RT_Verify_Tape(address)
-	return  RT_MEMORY_TAPE[address].Value
-}
-func RT_Convert(address int, Type int8){
+func RT_Convert(address RT_ARGUMENT, Type int8){
 	RT_Verify_Tape(address)
 	var value []byte
 	switch RT_GetType(address) {
@@ -101,7 +150,7 @@ func RT_Convert(address int, Type int8){
 	}
 	RT_Set_value(address,value)
 }
-func RT_Convert_from_CARATERE(address int,Type int8) []byte {
+func RT_Convert_from_CARATERE(address RT_ARGUMENT,Type int8) []byte {
 	var final []byte
 	switch Type{
 		case TYPE_NULL:
@@ -112,7 +161,7 @@ func RT_Convert_from_CARATERE(address int,Type int8) []byte {
 	}
 	return final
 }
-func RT_Convert_from_TEXT(address int,Type int8) []byte {
+func RT_Convert_from_TEXT(address RT_ARGUMENT,Type int8) []byte {
 	var final []byte
 	switch Type{
 		case TYPE_NULL:
@@ -133,7 +182,7 @@ func RT_Convert_from_TEXT(address int,Type int8) []byte {
 	}
 	return final
 }
-func RT_Convert_from_BOOLEEN(address int,Type int8) []byte {
+func RT_Convert_from_BOOLEEN(address RT_ARGUMENT,Type int8) []byte {
 	var final []byte
 	switch Type{
 	case TYPE_NULL:
@@ -157,7 +206,7 @@ func RT_Convert_from_BOOLEEN(address int,Type int8) []byte {
 	}
 	return final
 }
-func RT_Convert_from_ENTIER(address int,Type int8) []byte {
+func RT_Convert_from_ENTIER(address RT_ARGUMENT,Type int8) []byte {
 	var final []byte
 	switch Type{
 	case TYPE_NULL:
@@ -180,13 +229,13 @@ func RT_Convert_from_ENTIER(address int,Type int8) []byte {
 	return final
 }
 
-func RT_EFFACER(address int){
+func RT_EFFACER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 
 	RT_Set_value(address, []byte{})
 }
 
-func RT_LIRE_FICHIER(address int, target int){
+func RT_LIRE_FICHIER(address RT_ARGUMENT, target RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(target)
 
@@ -200,7 +249,7 @@ func RT_LIRE_FICHIER(address int, target int){
 	RT_Set_value(target, file)
 }
 
-func RT_ECRIRE_FICHIER(address int, target int){
+func RT_ECRIRE_FICHIER(address RT_ARGUMENT, target RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(target)
 
@@ -214,7 +263,7 @@ func RT_ECRIRE_FICHIER(address int, target int){
 	}
 
 }
-func RT_FUSION_TEXT(addressA int, addressB int , target int){
+func RT_FUSION_TEXT(addressA RT_ARGUMENT, addressB RT_ARGUMENT , target RT_ARGUMENT){
 
 	RT_Verify_Tape(addressA)
 	RT_Verify_Tape(addressB)
@@ -227,7 +276,7 @@ func RT_FUSION_TEXT(addressA int, addressB int , target int){
 	RT_Set_value(target, RT_String_to_byte(text))
 }
 
-func RT_ENTRER(address int){
+func RT_ENTRER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	if RT_GetType(address) != TYPE_TEXT{
 		return
@@ -243,7 +292,7 @@ func RT_ENTRER(address int){
 	RT_Set_value(address,RT_String_to_byte(a))
 }
 
-func RT_CHARATER(Which int , Where int , Target int){
+func RT_CHARATER(Which RT_ARGUMENT , Where RT_ARGUMENT , Target RT_ARGUMENT){
 	RT_Verify_Tape(Which)
 	RT_Verify_Tape(Where)
 	RT_Verify_Tape(Target)
@@ -252,7 +301,7 @@ func RT_CHARATER(Which int , Where int , Target int){
 	RT_Set_value(Target, []byte{a})
 }
 
-func RT_LONGEUR(address int,target int){
+func RT_LONGEUR(address RT_ARGUMENT,target RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(target)
 
@@ -268,7 +317,7 @@ func RT_LONGEUR(address int,target int){
 
 }
 
-func RT_PORTION_TEXT(address int, debut_index_address int , fin_index_address int , target int){
+func RT_PORTION_TEXT(address RT_ARGUMENT, debut_index_address RT_ARGUMENT , fin_index_address RT_ARGUMENT , target RT_ARGUMENT){
 
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(debut_index_address)
@@ -294,7 +343,7 @@ func RT_PORTION_TEXT(address int, debut_index_address int , fin_index_address in
 
 }
 
-func RT_Set_List_Element(address int,index_address int,value_address int){
+func RT_Set_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,value_address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(index_address)
 	RT_Verify_Tape(value_address)
@@ -309,7 +358,7 @@ func RT_Set_List_Element(address int,index_address int,value_address int){
 
 	RT_Set_value(address,data)
 }
-func RT_Get_List_Element(address int,index_address int,target int){
+func RT_Get_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,target RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(index_address)
 	RT_Verify_Tape(target)
@@ -325,7 +374,7 @@ func RT_Get_List_Element(address int,index_address int,target int){
 	RT_Set_value(target, []byte{data})
 }
 
-func RT_QUITTER(address int){
+func RT_QUITTER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 
 	if RT_GetType(address) != TYPE_TEXT{
@@ -335,7 +384,7 @@ func RT_QUITTER(address int){
 	panic(RT_Byte_to_string(RT_Get_value(address)))
 }
 
-func RT_OBTENIR_TYPE(address int , target int){
+func RT_OBTENIR_TYPE(address RT_ARGUMENT , target RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	RT_Verify_Tape(target)
 
@@ -358,7 +407,7 @@ func RT_Byte_to_string (value []byte) string{
 func RT_MakeError(error string) RT_Error{
 	panic("error " + error)
 }
-func RT_Afficher(address int){//basic print fonc
+func RT_Afficher(address RT_ARGUMENT){//basic print fonc
 	RT_Verify_Tape(address)
 	fmt.Println(RT_Byte_to_string(RT_Get_value(address)))
 }
@@ -369,7 +418,7 @@ func RT_Byte_to_int(value []byte) int64{
 	}
 	return int64(binary.LittleEndian.Uint64(data))
 }
-func RT_AJOUTER(valeurA int, valeurB int, sortie int){
+func RT_AJOUTER(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -377,7 +426,7 @@ func RT_AJOUTER(valeurA int, valeurB int, sortie int){
 	b := RT_Byte_to_int(RT_Get_value(valeurB))
 	RT_Set_value(sortie,RT_Int_to_byte(a + b))
 }
-func RT_SOUSTRAIRE(valeurA int, valeurB int, sortie int){
+func RT_SOUSTRAIRE(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -385,7 +434,7 @@ func RT_SOUSTRAIRE(valeurA int, valeurB int, sortie int){
 	b := RT_Byte_to_int(RT_Get_value(valeurB))
 	RT_Set_value(sortie,RT_Int_to_byte(a - b))
 }
-func RT_MULTIPLIER(valeurA int, valeurB int, sortie int){
+func RT_MULTIPLIER(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -393,7 +442,7 @@ func RT_MULTIPLIER(valeurA int, valeurB int, sortie int){
 	b := RT_Byte_to_int(RT_Get_value(valeurB))
 	RT_Set_value(sortie,RT_Int_to_byte(a * b))
 }
-func RT_DIVISER_ENTIER(valeurA int, valeurB int, sortie int){
+func RT_DIVISER_ENTIER(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -410,7 +459,7 @@ func RT_Bool_to_byte(value bool) []byte {
 func RT_Byte_to_bool(value []byte) bool {
     return len(value) > 0 && value[0] != 0
 }
-func RT_BOOLEEN_ET(valeurA int, valeurB int, sortie int){
+func RT_BOOLEEN_ET(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -418,7 +467,7 @@ func RT_BOOLEEN_ET(valeurA int, valeurB int, sortie int){
 	b := RT_Byte_to_bool(RT_Get_value(valeurB))
 	RT_Set_value(sortie,RT_Bool_to_byte(a && b))
 }
-func RT_BOOLEEN_OU(valeurA int, valeurB int, sortie int){
+func RT_BOOLEEN_OU(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -426,13 +475,13 @@ func RT_BOOLEEN_OU(valeurA int, valeurB int, sortie int){
 	b := RT_Byte_to_bool(RT_Get_value(valeurB))
 	RT_Set_value(sortie,RT_Bool_to_byte(a || b))
 }
-func RT_BOOLEEN_NON(valeurA int,  sortie int){
+func RT_BOOLEEN_NON(valeurA RT_ARGUMENT,  sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(sortie)
 	a := RT_Byte_to_bool(RT_Get_value(valeurA))
 	RT_Set_value(sortie,RT_Bool_to_byte(!a))
 }
-func RT_CONDITION_EGAL(valeurA int , valeurB int, sortie int){
+func RT_CONDITION_EGAL(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -459,7 +508,7 @@ func RT_CONDITION_EGAL(valeurA int , valeurB int, sortie int){
 		RT_MakeError("imposible de comparer deux type different")
 	}
 }
-func RT_CONDITION_SUPERIEURE(valeurA int , valeurB int, sortie int){
+func RT_CONDITION_SUPERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -472,7 +521,7 @@ func RT_CONDITION_SUPERIEURE(valeurA int , valeurB int, sortie int){
 		}
 	}
 }
-func RT_CONDITION_INFERIEURE(valeurA int , valeurB int, sortie int){
+func RT_CONDITION_INFERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
 	RT_Verify_Tape(valeurA)
 	RT_Verify_Tape(valeurB)
 	RT_Verify_Tape(sortie)
@@ -485,7 +534,7 @@ func RT_CONDITION_INFERIEURE(valeurA int , valeurB int, sortie int){
 		}
 	}
 }
-func RT_IMPRIMER(address int){
+func RT_IMPRIMER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 
 	fmt.Print(RT_Byte_to_string(RT_Get_value(address)))
@@ -498,23 +547,30 @@ func RT_POP(list *[]RT_MemCase) RT_MemCase {
     *list = (*list)[:len(*list)-1]
     return last
 }
-func RT_EMPILER_ARGUMENT(address int){
+func RT_EMPILER_ARGUMENT(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	a:= RT_GET_CASE(address)
 	RT_ARG_STACK = append(RT_ARG_STACK, a)
 }
-func RT_DEPILER_ARGUMENT(address int){
+func RT_DEPILER_ARGUMENT(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
+	if !address.IsAddress{
+		RT_MakeError("immposible de depiler une valeur immediate")
+	}
 	a:= RT_POP(&RT_ARG_STACK)
 	RT_SET_CASE(address,a)
 }
-func RT_EMPILER(address int){
+func RT_EMPILER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
 	a:= RT_GET_CASE(address)
 	RT_STACK = append(RT_STACK, a)
 }
-func RT_DEPILER(address int){
+func RT_DEPILER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
+	if !address.IsAddress{
+		RT_MakeError("immposible de depiler une valeur immediate")
+	}
+
 	a:= RT_POP(&RT_STACK)
 	RT_SET_CASE(address,a)
 }
@@ -527,13 +583,13 @@ func RT_PRO_ADDRESSE_LIBRE() int {
 	RT_MakeError("Memoire plaine ,\n imposible d'assigner une nouvelle variable")
     return -1 // Aucun élément false
 }
-func RT_copy(addressA int,addressB int){
+func RT_copy(addressA RT_ARGUMENT,addressB RT_ARGUMENT){
 	RT_Verify_Tape(addressA)
 	RT_Verify_Tape(addressB)
 	RT_Set_value(addressB,RT_Get_value(addressA))
 }
 
-func RT_LIBERATION(address int){ //libere et reinitialise la case
+func RT_LIBERATION(address RT_ARGUMENT){ //libere et reinitialise la case
 	RT_Verify_Tape(address)
 
 	RT_LIBERER(address)
@@ -541,9 +597,14 @@ func RT_LIBERATION(address int){ //libere et reinitialise la case
 	RT_EFFACER(address)
 }
 
-func RT_ALLOUER(address int){
+func RT_ALLOUER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
-	RT_Allouer[address] = true
+
+	if !address.IsAddress{
+		RT_MakeError("imposible d'allouer une valeur immediate")
+	}
+
+	RT_Allouer[address.Address] = true
 }
 
 func RT_ENTRER_SCOPE() {
@@ -553,12 +614,15 @@ func RT_ENTRER_SCOPE() {
     )
 }
 
-func RT_LOCAL(address int){//aloue une address et stoke la dans scope
+func RT_LOCAL(address RT_ARGUMENT){//aloue une address et stoke la dans scope
 	RT_ALLOUER(address)
 
+	if !address.IsAddress{
+		RT_MakeError("imposible de créer une variable dont l'addresse est une valeur immediate")
+	}
+
 	RT_LAST_ELEMENT_IN_SCOPE++
-	RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE] = address
-	
+	RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE] = address.Address
 }
 
 func RT_RETOUR() {
@@ -572,24 +636,46 @@ func RT_RETOUR() {
     RT_SCOPE_START = RT_SCOPE_START[:n-1]
 
     for RT_LAST_ELEMENT_IN_SCOPE > debut {
-        RT_LIBERATION(RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE])
+        RT_LIBERATION(RT_MAKE_ADDRESS(RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE]))
         RT_LAST_ELEMENT_IN_SCOPE--
     }
 }
 
-func RT_LIBERER(address int){
+func RT_LIBERER(address RT_ARGUMENT){
 	RT_Verify_Tape(address)
-	RT_Allouer[address] = false
+
+	if !address.IsAddress{
+		RT_MakeError("imposible de liberer une valeur immediate")
+	}
+
+	RT_Allouer[address.Address] = false
 }
-func RT_test_SI(address int)bool{
+func RT_test_SI(address RT_ARGUMENT)bool{
 	RT_Verify_Tape(address)
 	return RT_Byte_to_bool(RT_Get_value(address))
 } //coter runtime
-func RT_test_SINON(address int)bool{
+func RT_test_SINON(address RT_ARGUMENT)bool{
 	RT_Verify_Tape(address)
 	return !RT_Byte_to_bool(RT_Get_value(address))
 }
 
+func RT_MAKE_ADDRESS(address int) RT_ARGUMENT{
+	return  RT_ARGUMENT{
+				IsAddress: true,
+				Address: address,
+				Immediate: BASE_CASE,
+			}
+}
+func RT_MAKE_IMMEDIATE(Type int , Value []byte) RT_ARGUMENT{
+	return  RT_ARGUMENT{
+				IsAddress: false,
+				Address: 0,
+				Immediate: RT_MemCase{
+					StorageType: int8(Type),
+					Value: Value,
+				},
+			}
+}
 
 
 //non valid line
@@ -674,14 +760,14 @@ return 1
 func CSM_VERIFIER()int{
 RT_ENTRER_SCOPE()
 RT_Const_maker("VERIF_TYPE", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("VERIF_TYPE"))
+RT_LOCAL(RT_GET_CONST("VERIF_TYPE"))
 RT_Const_maker("VERIF_CIBLE", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("VERIF_CIBLE"))
+RT_LOCAL(RT_GET_CONST("VERIF_CIBLE"))
 RT_Const_maker("TYPE", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("TYPE"))
+RT_LOCAL(RT_GET_CONST("TYPE"))
 RT_Set_type(RT_GET_CONST("TYPE"),1)
 RT_Const_maker("VERIFIER_Verificateur", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("VERIFIER_Verificateur"))
+RT_LOCAL(RT_GET_CONST("VERIFIER_Verificateur"))
 RT_Set_type(RT_GET_CONST("VERIFIER_Verificateur"),3)
 RT_DEPILER_ARGUMENT(RT_GET_CONST("VERIF_TYPE"))
 RT_DEPILER_ARGUMENT(RT_GET_CONST("VERIF_CIBLE"))
@@ -691,10 +777,124 @@ if RT_test_SINON(RT_GET_CONST("VERIFIER_Verificateur")){
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("MAUVAIS TYPE"))
 RT_QUITTER(RT_GET_CONST("TEXT"))
 }
-RT_LIBERATION(RT_GET_CONST("VERIF_TYPE"))
-RT_LIBERATION(RT_GET_CONST("VERIF_CIBLE"))
-RT_LIBERATION(RT_GET_CONST("TYPE"))
-RT_LIBERATION(RT_GET_CONST("VERIFIER_Verificateur"))
+RT_RETOUR()
+return 1
+}
+func CSM_IMMEDIATE()int{
+RT_ENTRER_SCOPE()
+RT_Const_maker("Immediate_argument_type", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Immediate_argument_type"))
+RT_Const_maker("Immediate_ARGUMENT_value", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Immediate_ARGUMENT_value"))
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_ARGUMENT_value"))
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_argument_type"))
+RT_Const_maker("Immediate_verificateur", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Immediate_verificateur"))
+RT_Set_type(RT_GET_CONST("Immediate_verificateur"),3)
+RT_Const_maker("TYPE_VALEUR_ENTIER", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("TYPE_VALEUR_ENTIER"))
+RT_Set_type(RT_GET_CONST("TYPE_VALEUR_ENTIER"),1)
+RT_Set_value(RT_GET_CONST("TYPE_VALEUR_ENTIER"),RT_Int_to_byte(int64(1)))
+RT_Const_maker("Immediate_TEXT", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Immediate_TEXT"))
+RT_Set_type(RT_GET_CONST("Immediate_TEXT"),4)
+RT_Set_value(RT_GET_CONST("Immediate_TEXT"),RT_String_to_byte("RT_Int_to_byte(255)"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+RT_Const_maker("Immediate_FUSION", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Immediate_FUSION"))
+RT_Set_type(RT_GET_CONST("Immediate_FUSION"),4)
+RT_Const_maker("Immediate_TYPE", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("Immediate_TYPE"))
+RT_Set_type(RT_GET_CONST("Immediate_TYPE"),1)
+RT_CONDITION_EGAL(RT_GET_CONST("Immediate_argument_type"),RT_GET_CONST("TYPE_VALEUR_ENTIER"),RT_GET_CONST("Immediate_verificateur"))
+if RT_test_SI(RT_GET_CONST("Immediate_verificateur")){
+RT_Set_value(RT_GET_CONST("Immediate_TYPE"),RT_Int_to_byte(int64(1)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TYPE"))
+CSM_VERIFIER()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_TEXT"),RT_String_to_byte("RT_Int_to_byte(int64("))
+RT_Set_type(RT_GET_CONST("Immediate_FUSION"),1)
+RT_copy(RT_GET_CONST("Immediate_ARGUMENT_value"),RT_GET_CONST("Immediate_FUSION"))
+RT_Convert(RT_GET_CONST("Immediate_FUSION"),4)
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_FUSION"),RT_String_to_byte("))"))
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+}
+RT_LIBERATION(RT_GET_CONST("TYPE_VALEUR_ENTIER"))
+RT_Const_maker("TYPE_VALEUR_TEXT", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("TYPE_VALEUR_TEXT"))
+RT_Set_type(RT_GET_CONST("TYPE_VALEUR_TEXT"),1)
+RT_Set_value(RT_GET_CONST("TYPE_VALEUR_TEXT"),RT_Int_to_byte(int64(4)))
+RT_CONDITION_EGAL(RT_GET_CONST("Immediate_argument_type"),RT_GET_CONST("TYPE_VALEUR_TEXT"),RT_GET_CONST("Immediate_verificateur"))
+if RT_test_SI(RT_GET_CONST("Immediate_verificateur")){
+RT_Set_value(RT_GET_CONST("Immediate_TYPE"),RT_Int_to_byte(int64(4)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TYPE"))
+CSM_VERIFIER()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_TEXT"),RT_String_to_byte("RT_String_to_byte("))
+RT_copy(RT_GET_CONST("Immediate_ARGUMENT_value"),RT_GET_CONST("Immediate_FUSION"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_FUSION"))
+CSM_QUOTE()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_FUSION"))
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_FUSION"),RT_String_to_byte(")"))
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+}
+RT_LIBERATION(RT_GET_CONST("TYPE_VALEUR_TEXT"))
+RT_Const_maker("TYPE_VALEUR_CARATERE", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("TYPE_VALEUR_CARATERE"))
+RT_Set_type(RT_GET_CONST("TYPE_VALEUR_CARATERE"),1)
+RT_Set_value(RT_GET_CONST("TYPE_VALEUR_CARATERE"),RT_Int_to_byte(int64(2)))
+RT_CONDITION_EGAL(RT_GET_CONST("Immediate_argument_type"),RT_GET_CONST("TYPE_VALEUR_CARATERE"),RT_GET_CONST("Immediate_verificateur"))
+if RT_test_SI(RT_GET_CONST("Immediate_verificateur")){
+RT_Set_value(RT_GET_CONST("Immediate_TYPE"),RT_Int_to_byte(int64(2)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TYPE"))
+CSM_VERIFIER()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_TEXT"),RT_String_to_byte("[]byte{"))
+RT_Set_type(RT_GET_CONST("Immediate_FUSION"),2)
+RT_copy(RT_GET_CONST("Immediate_ARGUMENT_value"),RT_GET_CONST("Immediate_FUSION"))
+RT_Set_type(RT_GET_CONST("Immediate_FUSION"),1)
+RT_Convert(RT_GET_CONST("Immediate_FUSION"),4)
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_FUSION"),RT_String_to_byte("}"))
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+}
+RT_LIBERATION(RT_GET_CONST("TYPE_VALEUR_CARATERE"))
+RT_Const_maker("TYPE_BOOLEEN", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("TYPE_BOOLEEN"))
+RT_Set_type(RT_GET_CONST("TYPE_BOOLEEN"),1)
+RT_Set_value(RT_GET_CONST("TYPE_BOOLEEN"),RT_Int_to_byte(int64(3)))
+RT_CONDITION_EGAL(RT_GET_CONST("Immediate_argument_type"),RT_GET_CONST("TYPE_BOOLEEN"),RT_GET_CONST("Immediate_verificateur"))
+if RT_test_SI(RT_GET_CONST("Immediate_verificateur")){
+RT_Set_value(RT_GET_CONST("Immediate_TYPE"),RT_Int_to_byte(int64(3)))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_ARGUMENT_value"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TYPE"))
+CSM_VERIFIER()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_TEXT"),RT_String_to_byte("RT_Bool_to_byte("))
+RT_Const_maker("M_temp", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_GET_CONST("M_temp"))
+RT_Set_type(RT_GET_CONST("M_temp"),3)
+RT_copy(RT_GET_CONST("Immediate_ARGUMENT_value"),RT_GET_CONST("M_temp"))
+if RT_test_SI(RT_GET_CONST("M_temp")){
+RT_Set_value(RT_GET_CONST("Immediate_FUSION"),RT_String_to_byte("true"))
+}else{
+RT_Set_value(RT_GET_CONST("Immediate_FUSION"),RT_String_to_byte("false"))
+}
+RT_LIBERATION(RT_GET_CONST("M_temp"))
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_Set_value(RT_GET_CONST("Immediate_FUSION"),RT_String_to_byte(")"))
+RT_FUSION_TEXT(RT_GET_CONST("Immediate_TEXT"),RT_GET_CONST("Immediate_FUSION"),RT_GET_CONST("Immediate_TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("Immediate_TEXT"))
+}
+RT_LIBERATION(RT_GET_CONST("TYPE_BOOLEEN"))
 RT_RETOUR()
 return 1
 }
@@ -717,6 +917,10 @@ RT_Const_maker("AGRS_TYPE_ADDRESS", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_GET_CONST("AGRS_TYPE_ADDRESS"))
 RT_Set_type(RT_GET_CONST("AGRS_TYPE_ADDRESS"),1)
 RT_Set_value(RT_GET_CONST("AGRS_TYPE_ADDRESS"),RT_Int_to_byte(int64(1)))
+RT_Const_maker("ARGS_TYPE_IMMEDIATE", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("ARGS_TYPE_IMMEDIATE"))
+RT_Set_type(RT_GET_CONST("ARGS_TYPE_IMMEDIATE"),1)
+RT_Set_value(RT_GET_CONST("ARGS_TYPE_IMMEDIATE"),RT_Int_to_byte(int64(10)))
 RT_Const_maker("ADDRESS_TEXT", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_GET_CONST("ADDRESS_TEXT"))
 RT_Set_type(RT_GET_CONST("ADDRESS_TEXT"),4)
@@ -754,7 +958,32 @@ RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
 RT_Set_type(RT_GET_CONST("ADDRESS_FUSION"),1)
 RT_copy(RT_GET_CONST("ADDRESS_ARGUMENT_value"),RT_GET_CONST("ADDRESS_FUSION"))
 RT_Convert(RT_GET_CONST("ADDRESS_FUSION"),4)
-RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_FUSION"))
+RT_Set_value(RT_GET_CONST("ADDRESS_TEXT"),RT_String_to_byte("RT_MAKE_ADDRESS("))
+RT_FUSION_TEXT(RT_GET_CONST("ADDRESS_TEXT"),RT_GET_CONST("ADDRESS_FUSION"),RT_GET_CONST("ADDRESS_TEXT"))
+RT_Set_value(RT_GET_CONST("ADDRESS_FUSION"),RT_String_to_byte(")"))
+RT_FUSION_TEXT(RT_GET_CONST("ADDRESS_TEXT"),RT_GET_CONST("ADDRESS_FUSION"),RT_GET_CONST("ADDRESS_TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
+}
+RT_Const_maker("ADDRESS_IMMEDIATE_TYPE", RT_PRO_ADDRESSE_LIBRE())
+RT_LOCAL(RT_GET_CONST("ADDRESS_IMMEDIATE_TYPE"))
+RT_Set_type(RT_GET_CONST("ADDRESS_IMMEDIATE_TYPE"),1)
+RT_CONDITION_EGAL(RT_GET_CONST("ADDRESS_argument_type"),RT_GET_CONST("ARGS_TYPE_IMMEDIATE"),RT_GET_CONST("ADDRESS_verification"))
+if RT_test_SI(RT_GET_CONST("ADDRESS_verification")){
+RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
+RT_OBTENIR_TYPE(RT_GET_CONST("ADDRESS_ARGUMENT_value"),RT_GET_CONST("ADDRESS_IMMEDIATE_TYPE"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_IMMEDIATE_TYPE"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_ARGUMENT_value"))
+CSM_IMMEDIATE()
+RT_Set_value(RT_GET_CONST("ADDRESS_TEXT"),RT_String_to_byte("RT_MAKE_IMMEDIATE("))
+RT_Convert(RT_GET_CONST("ADDRESS_IMMEDIATE_TYPE"),4)
+RT_FUSION_TEXT(RT_GET_CONST("ADDRESS_TEXT"),RT_GET_CONST("ADDRESS_IMMEDIATE_TYPE"),RT_GET_CONST("ADDRESS_TEXT"))
+RT_Set_value(RT_GET_CONST("ADDRESS_FUSION"),RT_String_to_byte(","))
+RT_FUSION_TEXT(RT_GET_CONST("ADDRESS_TEXT"),RT_GET_CONST("ADDRESS_FUSION"),RT_GET_CONST("ADDRESS_TEXT"))
+RT_DEPILER_ARGUMENT(RT_GET_CONST("ADDRESS_FUSION"))
+RT_FUSION_TEXT(RT_GET_CONST("ADDRESS_TEXT"),RT_GET_CONST("ADDRESS_FUSION"),RT_GET_CONST("ADDRESS_TEXT"))
+RT_Set_value(RT_GET_CONST("ADDRESS_FUSION"),RT_String_to_byte(")"))
+RT_FUSION_TEXT(RT_GET_CONST("ADDRESS_TEXT"),RT_GET_CONST("ADDRESS_FUSION"),RT_GET_CONST("ADDRESS_TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("ADDRESS_TEXT"))
 }
 RT_RETOUR()
 return 1
@@ -1749,7 +1978,6 @@ RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LOCAL("))
 CSM_UNE_OPERATION()
 }
 RT_LIBERATION(RT_GET_CONST("INSTRUCTION_LOCAL"))
-//non valid line
 RT_RETOUR()
 return 1
 }

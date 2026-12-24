@@ -19,6 +19,7 @@ const(
 	ARGS_TYPE_CONST = 7
 	ARGS_TYPE_VALEUR_CARATERE = 8
 	ARGS_TYPE_BOOLEEN = 9
+	ARGS_TYPE_IMMEDIATE = 10
 
 	INSTRUCTION_CONST = 1
 	INSTRUCTION_TYPE = 2
@@ -189,6 +190,7 @@ func GetArgumentName(t int) string { //debug
     case ARGS_TYPE_CONST: return "CONST"
     case ARGS_TYPE_VALEUR_CARATERE: return "VALEUR_CARATERE"
     case ARGS_TYPE_BOOLEEN: return "BOOLEEN"
+	case ARGS_TYPE_IMMEDIATE : return "IMMEDIATE"
     default: return "UNKNOWN"
     }
 }
@@ -263,6 +265,14 @@ func GetAdress(word string)(Argument){
 	isConst , arg := GetConstType(word)// test si le dezième mot et un const
 			if isConst{
 				return arg
+			}else if strings.HasPrefix(word,"#"){
+
+				word = strings.TrimPrefix(word, "#")
+
+				return Argument{
+					Type : ARGS_TYPE_IMMEDIATE,
+					Value: GetValue(word).Value,
+				}
 			}else{
 				number , err := strconv.Atoi(word)
 
