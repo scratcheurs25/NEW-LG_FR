@@ -1,0 +1,33 @@
+
+for the first version
+
+VARIABLE test TYPE ENTIER.
+METTRE test à 5.
+
+TOKENIZER
+
+VARIABLE; identifiant("test"); TYPE ; type(ENTIER); point
+METTRE; indentifian("test"); à ; nombre(5)
+
+des token a l'AST
+
+generer ast comme ça
+
+                    PROGRAM
+        VARIABLE               METTRE
+        indetifiant("test")    indentifiant("test")
+        TYPE                   à
+        ENTIER                 expresion
+                                nombre(5)
+
+-GENERATEUR
+passer de l'ast au progarme LG-SM
+
+EXECUTION
+//VARIABLE
+@identifiant PRO_ADDRESS_LIBRE
+ALLOUER @identifiant
+TYPE @indentifant ENTIER
+
+//METTRE
+METTRE @identifiant 5

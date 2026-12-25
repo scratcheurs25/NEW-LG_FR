@@ -1,0 +1,203 @@
+package tokenizer
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+type TOKEN struct{
+	Type int
+	Value any
+}
+
+const(
+	TOKEN_NULL = 0
+	TOKEN_VARIABLE = 1
+	TOKEN_IDENTIFIANT = 2
+	TOKEN_TYPE = 3 // le text TYPE
+	TOKEN_type = 4 // le token ENTIER ou BOOLEEN par exemple
+	TOKEN_METTRE = 5
+	TOKEN_à = 6
+	TOKEN_NOMBRE = 7
+	TOKEN_POINT = 8
+
+	TYPE_NULL int = 0
+	TYPE_ENTIER int = 1
+	TYPE_CHARATER int = 2
+	TYPE_BOOLEEN int = 3
+	TYPE_TEXT int = 4
+	TYPE_LIST int = 5
+
+)
+
+
+
+
+func SplitLine(line string) []string { // générer par IA mais commenter et ammeliorer par moi
+    var parts []string // les parties
+    var current strings.Builder // permet de faire un string modifiable par WriteRune ou autre
+    insideBrackets := false // variable qui dit si on est entre <>
+	insideGillmet := false // variable qui dit si on est entre ''
+
+
+    for _, char := range line { // regarde tout les caratere d'une line et le store dans char
+        switch char { // pour chaque char
+        case '<': // si il y a un <
+			if !insideGillmet{
+            	insideBrackets = true // on est entre <>
+
+			}
+			current.WriteRune(char) // ecrire le caratere
+        case '>': // si il y a un >
+			if !insideGillmet{
+            	insideBrackets = false // on est plus entre <>
+			}
+			current.WriteRune(char) // ecrire le caratere
+		case '\'':
+			if !insideBrackets{
+				insideGillmet = !insideGillmet
+			}
+			current.WriteRune(char)
+		case '.':
+
+			parts = append(parts, current.String())
+			current.Reset()
+			current.WriteRune(char)
+        case ' ', '\t': // si il y a un espace
+            if insideBrackets || insideGillmet{ // si on est dans des <>
+                current.WriteRune(char) // alors ecrire le caratere
+            } else if current.Len() > 0 { // sinon si curent n'est pas vide
+                parts = append(parts, current.String())  // créer une part
+                current.Reset() // reinitalise le string current
+            }
+
+        default: // si autre caratere
+            current.WriteRune(char) // juste ecrire
+        }
+    }
+	// après la boucle
+    if current.Len() > 0 { // si il y a un current actuelle
+        parts = append(parts, current.String()) // l'écrire a part
+    }
+
+    return parts // evoyer part
+}
+
+func GetTypeInt(word string) (int,error) {
+	switch word{
+		case "ENTIER":
+			return TYPE_ENTIER , nil
+		case "BOOLEEN":
+			return TYPE_BOOLEEN , nil
+		case "TEXT":
+			return TYPE_TEXT , nil
+		case "CARATERE":
+			return TYPE_CHARATER , nil
+		case "LISTE":
+			return TYPE_LIST , nil
+		case "NULL":
+			return TYPE_NULL , nil
+		default:
+			return TYPE_NULL , errors.New("type insuporter")
+		}
+	}
+func custom_value(word string) TOKEN{ // for token like identitifier or type
+
+
+	IntValue , err := strconv.Atoi(word)
+
+	if err != nil{
+		//not a int
+		Type , err := GetTypeInt(word)
+
+		if err != nil{
+			return TOKEN{
+				Type: TOKEN_IDENTIFIANT,
+				Value: word,
+			}
+		}
+		return TOKEN{
+			Type: TOKEN_type,
+			Value: Type,
+		}
+
+	}
+	//case IntValue
+	return TOKEN{
+		Type : TOKEN_NOMBRE,
+		Value: IntValue,
+	}
+}
+
+func TOKENIZE(TEXT string) []TOKEN {
+	TEXT = strings.ReplaceAll(TEXT, "\r\n", "\n")
+	LINES := strings.Split(TEXT, "\n") // decoupe le text en ligne
+	var TOKENS []TOKEN = make([]TOKEN, 0)
+	for _, line := range LINES {
+		line := SplitLine(line)
+
+	for _,i := range line{
+			switch i{
+				case "VARIABLE":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_VARIABLE,
+						Value: nil,
+					})
+				case "TYPE":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_TYPE,
+						Value: nil,
+					})
+				case "METTRE":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_METTRE,
+						Value: nil,
+					})
+				case "à":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_à,
+						Value: nil,
+					})
+				case ".":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_POINT,
+						Value: nil,
+					})
+				default :
+					TOKENS = append(TOKENS, custom_value(i))
+			}
+		}
+	}
+
+	return TOKENS
+}
+
+// DebugTokens affiche le type et la valeur de chaque token sur une ligne.
+func DebugTokens(tokens []TOKEN) {
+	names := map[int]string{
+		TOKEN_NULL:        "TOKEN_NULL",
+		TOKEN_VARIABLE:    "TOKEN_VARIABLE",
+		TOKEN_IDENTIFIANT: "TOKEN_IDENTIFIANT",
+		TOKEN_TYPE:        "TOKEN_TYPE",
+		TOKEN_type:        "TOKEN_type",
+		TOKEN_METTRE:      "TOKEN_METTRE",
+		TOKEN_à:           "TOKEN_à",
+		TOKEN_NOMBRE:      "TOKEN_NOMBRE",
+		TOKEN_POINT:       "TOKEN_POINT",
+	}
+
+	for _, token := range tokens {
+		name, ok := names[token.Type]
+		if !ok {
+			name = "TOKEN_INCONNU"
+		}
+		fmt.Printf("Type: %s (%d) | Valeur: %#v\n", name, token.Type, token.Value)
+	}
+}
