@@ -15,25 +15,25 @@ cd NEW-LG_FR
 
 ## Project overview
 
-LG-SM is positioned between LG-FR and Go:
+The repository contains two experimental compiler stages:
 
 ```text
-LG-FR
-  |
-  v
+LG-FR source (.lfr)
+        |
+        v
+LG-FR tokenizer + parser + generator
+        |
+        v
 LG-SM source (.sm)
-  |
-  v
-Parser
-  |
-  v
-Go code generator
-  |
-  v
+        |
+        v
+LG-SM parser + generator
+        |
+        v
 Generated Go program + LG-SM runtime
 ```
 
-The compiler is written in Go and translates LG-SM instructions into Go function calls and control structures. It does not execute LG-SM with a standalone interpreter.
+Both compiler stages are written in Go. LG-SM translates instructions into Go function calls and control structures; it does not execute LG-SM with a standalone interpreter. LG-FR is earlier in development and currently provides a tokenizer, parser, and LG-SM generator.
 
 ## Features
 
@@ -49,6 +49,28 @@ The compiler is written in Go and translates LG-SM instructions into Go function
 - A Go runtime embedded in generated programs
 - A Windows executable and batch compile/run helper
 - A self-hosted LG-SM generator
+- An initial LG-FR frontend that generates LG-SM source
+
+## Build LG-FR
+
+LG-FR has its own Go module:
+
+```bash
+cd "lg-FR compiler"
+go build -o lg-fr LG-FR.go
+```
+
+Compile an LG-FR example:
+
+```bash
+./lg-fr \
+  --filename first.lfr \
+  --output first.sm
+```
+
+The result is LG-SM source, ready to pass to the LG-SM compiler.
+
+The `--debug-ast` option prints the parsed syntax tree. The frontend currently accepts the small subset represented by `first.lfr` and `test.sm`.
 
 ## Requirements
 
@@ -155,6 +177,11 @@ The [`lg-SM compiler/LG-SM_program`](lg-SM%20compiler/LG-SM_program) directory i
 | [`test_go_libs.sm`](lg-SM%20compiler/LG-SM_program/test_go_libs.sm) | Calls into Go code |
 | [`Print.sm`](lg-SM%20compiler/LG-SM_program/Print.sm) | Reusable print functions |
 
+The initial LG-FR examples are in [`lg-FR compiler`](lg-FR%20compiler):
+
+- [`first.lfr`](lg-FR%20compiler/first.lfr) defines a variable and assigns it a value.
+- [`test.sm`](lg-FR%20compiler/test.sm) is the generated LG-SM output.
+
 ## Language documentation
 
 Read [`lg-SM compiler/doc.md`](lg-SM%20compiler/doc.md) for the parser architecture, memory model, instructions, runtime behavior, and implementation roadmap.
@@ -162,6 +189,16 @@ Read [`lg-SM compiler/doc.md`](lg-SM%20compiler/doc.md) for the parser architect
 ## Repository layout
 
 ```text
+lg-FR compiler/
+├── LG-FR.go                 # LG-FR compiler entry point
+├── first.lfr                # First LG-FR example
+├── test.sm                  # Generated LG-SM example
+├── go.mod / go.sum          # LG-FR Go module
+├── tokenizer/               # LG-FR tokenizer
+├── parser/                  # LG-FR parser and AST
+├── generator/               # LG-FR to LG-SM generator
+└── objectif.txt             # Initial language design notes
+
 lg-SM compiler/
 ├── lg-sm.go                 # Compiler entry point
 ├── compile.bat              # Windows compile/run helper
