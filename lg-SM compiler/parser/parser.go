@@ -357,23 +357,33 @@ func GetValue(word string)(Argument){
 
 }
 
-func SplitLine(line string) []string { // générer par IA mais commenter par moi
+func SplitLine(line string) []string { // générer par IA mais commenter et ammeliorer par moi
     var parts []string // les parties
     var current strings.Builder // permet de faire un string modifiable par WriteRune ou autre
     insideBrackets := false // variable qui dit si on est entre <>
+	insideGillmet := false // variable qui dit si on est entre ''
+
 
     for _, char := range line { // regarde tout les caratere d'une line et le store dans char
         switch char { // pour chaque char
         case '<': // si il y a un <
-            insideBrackets = true // on est entre <>
-            current.WriteRune(char) // ecrire le caratere
-
+			if !insideGillmet{
+            	insideBrackets = true // on est entre <>
+            	
+			}
+			current.WriteRune(char) // ecrire le caratere
         case '>': // si il y a un >
-            insideBrackets = false // on est plus entre <>
-            current.WriteRune(char) // ecrire le caratere
-
+			if !insideGillmet{
+            	insideBrackets = false // on est plus entre <>
+			}
+			current.WriteRune(char) // ecrire le caratere
+		case '\'':
+			if !insideBrackets{
+				insideGillmet = !insideGillmet
+			}
+			current.WriteRune(char)
         case ' ', '\t': // si il y a un espace
-            if insideBrackets { // si on est dans des <>
+            if insideBrackets || insideGillmet{ // si on est dans des <>
                 current.WriteRune(char) // alors ecrire le caratere
             } else if current.Len() > 0 { // sinon si curent n'est pas vide
                 parts = append(parts, current.String())  // créer une part
