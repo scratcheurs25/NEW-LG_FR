@@ -1,0 +1,12 @@
+VARIABLE nombre_de_pos TYPE ENTIER.
+FONCTION afficher_nombre : nombre TYPE ENTIER.
+	AFFICHER nombre COMME TEXT.
+	METTRE nombre_de_pos à nombre_de_pos + 1.
+	SI !(nombre = 0) ALORS.
+		EXECUTER afficher_nombre : nombre - 1.
+		EXECUTER afficher_nombre : nombre - 1.
+	FIN.
+FIN.
+
+EXECUTER afficher_nombre : ENTRER COMME ENTIER.
+AFFICHER nombre_de_pos.
