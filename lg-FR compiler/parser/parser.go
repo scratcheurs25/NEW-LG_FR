@@ -38,6 +38,8 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		tokenizer.TOKEN_FOIS,
 		tokenizer.TOKEN_DIVISER,
 		tokenizer.TOKEN_NOMBRE,
+		tokenizer.TOKEN_STRING,
+		tokenizer.TOKEN_IDENTIFIANT,
 	}
 
 	var PARENTISES_STACK []int
@@ -70,7 +72,29 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		if len(PARENTISES_STACK) != 0{continue}
 		if token.Type == tokenizer.TOKEN_NOMBRE{
 			if !isSymbol{
-				return NODE{} , errors.New("un nombre ne peut pas suivre un autre nombre") , false
+				return NODE{} , errors.New("un nombre ne peut pas suivre un autre nombre ou string ou identifiant") , false
+			}
+			isSymbol = false
+			node := NODE{
+				TOKEN: token,
+				Child_Node: nil,
+			}
+			NodeChild = append(NodeChild, node)
+		}
+		if token.Type == tokenizer.TOKEN_STRING{
+			if !isSymbol{
+				return NODE{} , errors.New("un string ne peut pas suivre un autre string ou nombre ou identifiant") , false
+			}
+			isSymbol = false
+			node := NODE{
+				TOKEN: token,
+				Child_Node: nil,
+			}
+			NodeChild = append(NodeChild, node)
+		}
+		if token.Type == tokenizer.TOKEN_IDENTIFIANT{
+			if !isSymbol{
+				return NODE{} , errors.New("un identifiant ne peut pas suivre un autre string ou nombre ou identifiant") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -179,6 +203,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 	return NodeChild[0] , nil, isSymbol
 }
 
+
 func VARIABLE(tokens []tokenizer.TOKEN) NODE{
 	if !(tokens[1].Type == tokenizer.TOKEN_IDENTIFIANT){
 		panic("un indentifiant dois être apprès une declaration VARIABLE")
@@ -214,6 +239,24 @@ func VARIABLE(tokens []tokenizer.TOKEN) NODE{
 	}
 	return node
 }
+
+func AFFICHER(tokens []tokenizer.TOKEN) NODE{
+
+	expression , err , _ := make_Expr_node(tokens[1:len(tokens)-1])
+
+	if err != nil{
+		panic(err)
+	}
+	node := NODE{
+		TOKEN : tokens[0],
+		Child_Node : []NODE{
+			expression,
+		},
+	}
+	return node
+}
+
+
 
 func METTRE(tokens []tokenizer.TOKEN) NODE{
 	if !(tokens[1].Type == tokenizer.TOKEN_IDENTIFIANT){
@@ -262,6 +305,8 @@ func ParseINSTUCTION(tokens []tokenizer.TOKEN) NODE{
 			return VARIABLE(tokens)
 		case tokenizer.TOKEN_METTRE:
 			return METTRE(tokens)
+		case tokenizer.TOKEN_AFFICHER:
+			return AFFICHER(tokens)
 
 	}
 	return NODE{}
@@ -333,6 +378,8 @@ var tokenLabels = map[int]string{
 	tokenizer.TOKEN_DIVISER : "DIVISION",
 	tokenizer.TOKEN_LEFT_PARENTISESE : "(",
 	tokenizer.TOKEN_RIGHT_PARENTISESE : ")",
+	tokenizer.TOKEN_AFFICHER : "AFFICHER",
+	tokenizer.TOKEN_STRING : "TEXT",
 }
 
 var typeLabels = map[int]string{

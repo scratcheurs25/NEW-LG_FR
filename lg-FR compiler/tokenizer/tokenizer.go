@@ -28,6 +28,9 @@ const(
 	TOKEN_DIVISER = 12
 	TOKEN_LEFT_PARENTISESE = 13
 	TOKEN_RIGHT_PARENTISESE = 14
+	TOKEN_STRING = 15
+	TOKEN_AFFICHER = 16
+	TOKEN_COMME = 17
 
 	TYPE_NULL int = 0
 	TYPE_ENTIER int = 1
@@ -133,6 +136,19 @@ func custom_value(word string) TOKEN{ // for token like identitifier or type
 		Type , err := GetTypeInt(word)
 
 		if err != nil{
+
+			if strings.HasPrefix(word, "<") && strings.HasSuffix(word, ">"){
+				text := strings.TrimPrefix(strings.TrimSuffix(word,">"), "<") // remplace <hello world> par "hello world"
+
+				// Remplace <hello world> par "hello world"
+				// Les caractères \n sont interprétés comme des sauts de ligne.
+				text = strings.ReplaceAll(text, `\n`, "\n")
+				return TOKEN{
+					Type: TOKEN_STRING,
+					Value: text,
+				}
+			}
+
 			return TOKEN{
 				Type: TOKEN_IDENTIFIANT,
 				Value: word,
@@ -226,6 +242,12 @@ func TOKENIZE(TEXT string) []TOKEN {
 						Type : TOKEN_RIGHT_PARENTISESE,
 						Value: nil,
 					})
+				case "AFFICHER":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type : TOKEN_AFFICHER,
+						Value: nil,
+					})
 				default :
 					TOKENS = append(TOKENS, custom_value(i))
 			}
@@ -253,6 +275,9 @@ func DebugTokens(tokens []TOKEN) {
 		TOKEN_DIVISER : "TOKEN_DIVISER",
 		TOKEN_LEFT_PARENTISESE : "TOKEN_LEFT_PARENTISESE",
 		TOKEN_RIGHT_PARENTISESE : "TOKEN_RIGHT_PARENTISESE",
+		TOKEN_AFFICHER : "TOKEN_AFFICHER",
+		TOKEN_COMME : "TOKEN_COMME",
+		TOKEN_STRING : "TOKEN_STRING",
 	}
 
 	for _, token := range tokens {

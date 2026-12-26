@@ -114,7 +114,21 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		if !ok{
 			panic("valeur de TOKEN NOMBRE non-entiere")
 		}
-		return CODE , "#"+strconv.Itoa(value),""
+		return "" , "#"+strconv.Itoa(value),""
+	}
+	if expr.TOKEN.Type == tokenizer.TOKEN_STRING{
+		value , ok := expr.TOKEN.Value.(string)
+		if !ok{
+			panic("valeur de TOKEN STRING pas text")
+		}
+		return "" , "#<"+value+">" , ""
+	}
+	if expr.TOKEN.Type == tokenizer.TOKEN_IDENTIFIANT{
+		value , ok := expr.TOKEN.Value.(string)
+		if !ok{
+			panic("valeur de TOKEN STRING pas text")
+		}
+		return "" , "@"+value , ""
 	}
 
 	return "","",""
@@ -157,7 +171,7 @@ func makeNodeInstruction(node parser.NODE)string{
 				panic("nom de la variable imposible")
 			}
 			CODE , usage , after := exprToCode(node.Child_Node[0].Child_Node[0].Child_Node[0])
-			fmt.Println(CODE + after)
+
 			CODE = CODE + "COPIER "+usage+" @"+name+"\n" + after
 			return CODE
 
@@ -170,6 +184,11 @@ func makeNodeInstruction(node parser.NODE)string{
 			COPIER #25 @test
 
 			*/
+		case tokenizer.TOKEN_AFFICHER:
+			CODE , usage , after := exprToCode(node.Child_Node[0])
+			fmt.Println(CODE + after)
+			CODE = CODE + "AFFICHER "+usage+ after
+			return CODE
 	}
 
 	return "//unsuported instruction"
@@ -186,5 +205,6 @@ func Transform(nodes []parser.NODE,TAILLE_MEMOIRE int)string{
 	for _,node := range nodes{
 		CODE = CODE + makeNodeInstruction(node)
 	}
+	fmt.Println(CODE)
 	return CODE
 }
