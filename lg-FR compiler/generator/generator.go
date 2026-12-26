@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"fmt"
 	"lgfr/parser"
 	"lgfr/tokenizer"
 	"strconv"
@@ -19,7 +20,85 @@ var current_expresion_number int = 0
 //expresion to code (expresion) (MORE_CODE,usage,after)
 func exprToCode(expr parser.NODE)(string,string,string){
 	CODE := ""
-	if expr.TOKEN.Type == tokenizer.TOKEN_NOMBRE{ //only currently supported case
+	AFTER := ""
+
+	if expr.TOKEN.Type == tokenizer.TOKEN_PLUS{
+		expresionName := "@"+ strconv.Itoa(current_expresion_number)
+		current_expresion_number++
+
+		if len(expr.Child_Node) != 2{
+			panic("une addition dois avoir deux enfant dans l'AST")
+		}
+		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		code , usageA , after := exprToCode(expr.Child_Node[0])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		code , usageB , after := exprToCode(expr.Child_Node[1])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		CODE = CODE + "AJOUTER "+usageA+" "+usageB+" "+expresionName+"\n"
+		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+		return CODE , expresionName , AFTER
+	}
+
+	if expr.TOKEN.Type == tokenizer.TOKEN_MOIN{
+		expresionName := "@"+ strconv.Itoa(current_expresion_number)
+		current_expresion_number++
+
+		if len(expr.Child_Node) != 2{
+			panic("une addition dois avoir deux enfant dans l'AST")
+		}
+		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		code , usageA , after := exprToCode(expr.Child_Node[0])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		code , usageB , after := exprToCode(expr.Child_Node[1])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		CODE = CODE + "SOUSTRAIRE "+usageA+" "+usageB+" "+expresionName+"\n"
+		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+		return CODE , expresionName , AFTER
+	}
+
+	if expr.TOKEN.Type == tokenizer.TOKEN_FOIS{
+		expresionName := "@"+ strconv.Itoa(current_expresion_number)
+		current_expresion_number++
+
+		if len(expr.Child_Node) != 2{
+			panic("une addition dois avoir deux enfant dans l'AST")
+		}
+		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		code , usageA , after := exprToCode(expr.Child_Node[0])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		code , usageB , after := exprToCode(expr.Child_Node[1])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		CODE = CODE + "MULTIPLIER "+usageA+" "+usageB+" "+expresionName+"\n"
+		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+		return CODE , expresionName , AFTER
+	}
+
+	if expr.TOKEN.Type == tokenizer.TOKEN_DIVISER{
+		expresionName := "@"+ strconv.Itoa(current_expresion_number)
+		current_expresion_number++
+
+		if len(expr.Child_Node) != 2{
+			panic("une addition dois avoir deux enfant dans l'AST")
+		}
+		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		code , usageA , after := exprToCode(expr.Child_Node[0])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		code , usageB , after := exprToCode(expr.Child_Node[1])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		CODE = CODE + "DIVISER_ENTIER "+usageA+" "+usageB+" "+expresionName+"\n"
+		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+		return CODE , expresionName , AFTER
+	}
+
+	if expr.TOKEN.Type == tokenizer.TOKEN_NOMBRE{
 		value , ok := expr.TOKEN.Value.(int)
 		if !ok{
 			panic("valeur de TOKEN NOMBRE non-entiere")
@@ -67,7 +146,7 @@ func makeNodeInstruction(node parser.NODE)string{
 				panic("nom de la variable imposible")
 			}
 			CODE , usage , after := exprToCode(node.Child_Node[0].Child_Node[0].Child_Node[0])
-
+			fmt.Println(CODE + after)
 			CODE = CODE + "COPIER "+usage+" @"+name+"\n" + after
 			return CODE
 

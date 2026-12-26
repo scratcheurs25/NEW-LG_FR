@@ -1,2 +1,2 @@
-VARIABLE test TYPE ENTIER.
-METTRE test à (35+ 6)*2.
+VARIABLE hello TYPE ENTIER.
+METTRE hello à 125 * 2.

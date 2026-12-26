@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"lgfr/tokenizer"
+	"slices"
 	"strings"
 )
 
@@ -24,27 +25,53 @@ func Pop(s *[]int) (int, error) {
     return 0, errors.New("empty stack")
 }
 
+
+
 //make an expresion node
-func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error){
+func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
+
+	var supported_key_word []int = []int{
+		tokenizer.TOKEN_LEFT_PARENTISESE,
+		tokenizer.TOKEN_RIGHT_PARENTISESE,
+		tokenizer.TOKEN_PLUS,
+		tokenizer.TOKEN_MOIN,
+		tokenizer.TOKEN_FOIS,
+		tokenizer.TOKEN_DIVISER,
+		tokenizer.TOKEN_NOMBRE,
+	}
 
 	var PARENTISES_STACK []int
 	var NodeChild []NODE
 	var OPERATOR []int
 	// search for symbol 1)
+	isSymbol := true
 	for index,token := range expr{
+		if !(slices.Contains(supported_key_word, token.Type)){
+			return NODE{}, errors.New("token imposible dans une exprsion"), false
+		}
+
 		if token.Type == tokenizer.TOKEN_LEFT_PARENTISESE{
+			if len(PARENTISES_STACK) == 0 && !isSymbol {
+        			return NODE{}, errors.New("opérateur manquant avant ("), false
+    		}
+
 			PARENTISES_STACK = append(PARENTISES_STACK, index+1)
 		}
 		if token.Type == tokenizer.TOKEN_RIGHT_PARENTISESE{
 			value , err := Pop(&PARENTISES_STACK)
-			if err != nil{return NODE{} , errors.New("une paratese et refermer sans être ouverte")}
+			if err != nil{return NODE{} , errors.New("une paratese et refermer sans être ouverte"), false}
 			if len(PARENTISES_STACK) != 0{continue}
-			node , err := make_Expr_node(expr[value:index])
-			if err != nil{return NODE{} , err}
+			node , err , a := make_Expr_node(expr[value:index])
+			isSymbol = a
+			if err != nil{return NODE{} , err , false}
 			NodeChild = append(NodeChild, node)
 		}
 		if len(PARENTISES_STACK) != 0{continue}
 		if token.Type == tokenizer.TOKEN_NOMBRE{
+			if !isSymbol{
+				return NODE{} , errors.New("un nombre ne peut pas suivre un autre nombre") , false
+			}
+			isSymbol = false
 			node := NODE{
 				TOKEN: token,
 				Child_Node: nil,
@@ -52,19 +79,27 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error){
 			NodeChild = append(NodeChild, node)
 		}
 		if token.Type == tokenizer.TOKEN_PLUS{
+			if isSymbol{return NODE{}, errors.New("un symbol dois être suivis par un nombre: +"), false}
+			isSymbol = true
 			OPERATOR = append(OPERATOR, 1) // plus
 		}
 		if token.Type == tokenizer.TOKEN_MOIN{
+			if isSymbol{return NODE{}, errors.New("un symbol dois être suivis par un nombre: -"), false}
+			isSymbol = true
 			OPERATOR = append(OPERATOR, 2) // moin
 		}
 		if token.Type == tokenizer.TOKEN_FOIS{
+			if isSymbol{return NODE{}, errors.New("un symbol dois être suivis par un nombre: *"), false}
+			isSymbol = true
 			OPERATOR = append(OPERATOR, 3) // fois
 		}
 		if token.Type == tokenizer.TOKEN_DIVISER{
+			if isSymbol{return NODE{}, errors.New("un symbol dois être suivis par un nombre: /"), false}
+			isSymbol = true
 			OPERATOR = append(OPERATOR, 4) // diviser
 		}
 	}
-	if len(PARENTISES_STACK) != 0 {return NODE{} , errors.New("parentese non refermer")}
+	if len(PARENTISES_STACK) != 0 {return NODE{} , errors.New("parentese non refermer"), false}
 	//2) order of operation
 	var order_of_operation []int
 	// scan for / and *
@@ -86,7 +121,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error){
 		}
 	}
 	//3) generate node
-	if len(NodeChild) != len(OPERATOR)+1 { return NODE{}, errors.New("nombre d'opérandes invalide") }
+	if len(NodeChild) != len(OPERATOR)+1 { return NODE{}, errors.New("nombre d'opérandes invalide") , false}
 	for _,index := range order_of_operation{
 		TOKEN := 0
 		switch OPERATOR[index]{
@@ -116,9 +151,9 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error){
 
 
 	}
-	if len(NodeChild) != 1{ return NODE{} , errors.New("expresion invalide")}
+	if len(NodeChild) != 1{ return NODE{} , errors.New("expresion invalide"), false}
 
-	return NodeChild[0] , nil
+	return NodeChild[0] , nil, isSymbol
 }
 
 func VARIABLE(tokens []tokenizer.TOKEN) NODE{
@@ -166,10 +201,10 @@ func METTRE(tokens []tokenizer.TOKEN) NODE{
 		panic("un METTRE dois avoir le Mot à après le nom de la variable")
 	}
 
-	expression , err := make_Expr_node(tokens[3:len(tokens)-1])
+	expression , err , _ := make_Expr_node(tokens[3:len(tokens)-1])
 
 	if err != nil{
-		panic("expresion invalide")
+		panic(err)
 	}
 	à_node := NODE{
 		TOKEN: tokens[2],
