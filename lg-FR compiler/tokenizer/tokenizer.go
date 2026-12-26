@@ -22,6 +22,12 @@ const(
 	TOKEN_à = 6
 	TOKEN_NOMBRE = 7
 	TOKEN_POINT = 8
+	TOKEN_PLUS = 9
+	TOKEN_MOIN = 10
+	TOKEN_FOIS = 11
+	TOKEN_DIVISER = 12
+	TOKEN_LEFT_PARENTISESE = 13
+	TOKEN_RIGHT_PARENTISESE = 14
 
 	TYPE_NULL int = 0
 	TYPE_ENTIER int = 1
@@ -33,39 +39,52 @@ const(
 )
 
 
-
-
 func SplitLine(line string) []string { // générer par IA mais commenter et ammeliorer par moi
     var parts []string // les parties
     var current strings.Builder // permet de faire un string modifiable par WriteRune ou autre
     insideBrackets := false // variable qui dit si on est entre <>
 	insideGillmet := false // variable qui dit si on est entre ''
-
-
+	is_number := false
     for _, char := range line { // regarde tout les caratere d'une line et le store dans char
         switch char { // pour chaque char
         case '<': // si il y a un <
+			is_number = false
 			if !insideGillmet{
             	insideBrackets = true // on est entre <>
 
 			}
 			current.WriteRune(char) // ecrire le caratere
         case '>': // si il y a un >
+			is_number = false
 			if !insideGillmet{
             	insideBrackets = false // on est plus entre <>
 			}
 			current.WriteRune(char) // ecrire le caratere
 		case '\'':
+			is_number = false
 			if !insideBrackets{
 				insideGillmet = !insideGillmet
 			}
 			current.WriteRune(char)
-		case '.':
-
-			parts = append(parts, current.String())
-			current.Reset()
+		case '.' , '+' , '-' , '*', '/','(',')':
+			is_number = false
+			if current.Len() > 0 {
+				parts = append(parts, current.String())
+				current.Reset()
+			}
 			current.WriteRune(char)
+		case '0','1','2','3','4','5','6','7','8','9':
+			if !is_number{
+				if current.Len() > 0{
+					parts = append(parts, current.String())
+					current.Reset()
+				}
+				is_number = true
+			}
+			current.WriteRune(char)
+
         case ' ', '\t': // si il y a un espace
+			is_number = false
             if insideBrackets || insideGillmet{ // si on est dans des <>
                 current.WriteRune(char) // alors ecrire le caratere
             } else if current.Len() > 0 { // sinon si curent n'est pas vide
@@ -74,6 +93,7 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
             }
 
         default: // si autre caratere
+			is_number = false
             current.WriteRune(char) // juste ecrire
         }
     }
@@ -170,6 +190,42 @@ func TOKENIZE(TEXT string) []TOKEN {
 						Type: TOKEN_POINT,
 						Value: nil,
 					})
+				case "+":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_PLUS,
+						Value: nil,
+					})
+				case "-":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type : TOKEN_MOIN,
+						Value: nil,
+					})
+				case "*":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_FOIS,
+						Value: nil,
+					})
+				case "/":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_DIVISER,
+						Value: nil,
+					})
+				case "(":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_LEFT_PARENTISESE,
+						Value: nil,
+					})
+				case ")":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type : TOKEN_RIGHT_PARENTISESE,
+						Value: nil,
+					})
 				default :
 					TOKENS = append(TOKENS, custom_value(i))
 			}
@@ -191,6 +247,12 @@ func DebugTokens(tokens []TOKEN) {
 		TOKEN_à:           "TOKEN_à",
 		TOKEN_NOMBRE:      "TOKEN_NOMBRE",
 		TOKEN_POINT:       "TOKEN_POINT",
+		TOKEN_PLUS: "TOKEN_PLUS",
+		TOKEN_MOIN: "TOKEN_MOIN",
+		TOKEN_FOIS: "TOKEN_FOIS",
+		TOKEN_DIVISER : "TOKEN_DIVISER",
+		TOKEN_LEFT_PARENTISESE : "TOKEN_LEFT_PARENTISESE",
+		TOKEN_RIGHT_PARENTISESE : "TOKEN_RIGHT_PARENTISESE",
 	}
 
 	for _, token := range tokens {

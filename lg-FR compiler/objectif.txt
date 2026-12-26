@@ -31,3 +31,50 @@ TYPE @indentifant ENTIER
 
 //METTRE
 METTRE @identifiant 5
+
+Type: TOKEN_LEFT_PARENTISESE (13) | Valeur: <nil>
+Type: TOKEN_NOMBRE (7) | Valeur: 35
+Type: TOKEN_PLUS (9) | Valeur: <nil>
+Type: TOKEN_NOMBRE (7) | Valeur: 6
+Type: TOKEN_RIGHT_PARENTISESE (14) | Valeur: <nil>
+Type: TOKEN_FOIS (11) | Valeur: <nil>
+Type: TOKEN_NOMBRE (7) | Valeur: 2
+
+dans le parser dois donner
+exprs =
+            MULTIPLICATION
+    ADDITION             NOMBRE (2)
+  35        6
+
+pour ça il va dabors donner calculer les parentese avec de la recursion
+puis mettre ces calcule
+
+(6 * 9 - 3) / (3 - 2 * 9) + (6*( 1 + 2))
+
+il regarde dabors les parentese
+remplcer les nombre par des node comme les parentese
+
+1) parentese and number into node , and the opertator list
+
+(59 + 3) - 3 / 2
+give the node list
+[]NODE {NODE(59 +3),NODE 3, NODE 2}
+[]OPERATOR { -, /}
+0 is beetween , 0 & 1
+1 is beetween , 1 & 2
+n is beetween , n & n+1
+2) order of opperation
+
+LIST [1,0]
+1 is the first operation
+
+3)
+generate first operation first
+
+5-6/9 * 3
+NODE 5 - NODE 6 / NODE 9 * NODE 3
+NODE 5 - NODE (6/9) link NODE(6 /9) * NODE 3
+NODE 5 - NODE (6/9 * 3) link NODE(6/9 * 3) link NODE (6/9 * 3)
+NODE (5-6/9*3) link NODE (5-6/9 * 3) link NODE(5-6/9 * 3) link NODE (5-6/9 * 3)
+
+

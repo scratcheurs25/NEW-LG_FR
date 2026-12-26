@@ -11,18 +11,114 @@ type NODE struct {
 	TOKEN tokenizer.TOKEN
 	Child_Node []NODE
 }
+// ptr = &x , send ptr of x
+// and we can get the value stored a prt using *ptr
+// by editing *ptr we edit x as well
+func Pop(s *[]int) (int, error) {
+    if len(*s) > 0 {
+        topElement := (*s)[len(*s)-1]
+        *s = (*s)[:len(*s)-1]
+        return topElement, nil
+    }
+    fmt.Println("Stack is Empty")
+    return 0, errors.New("empty stack")
+}
 
 //make an expresion node
-//actually an expresion is only a number
 func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error){
 
-	if expr[0].Type == tokenizer.TOKEN_NOMBRE{
-		return NODE{
-			TOKEN: expr[0],
-			Child_Node: nil,
-		} , nil
+	var PARENTISES_STACK []int
+	var NodeChild []NODE
+	var OPERATOR []int
+	// search for symbol 1)
+	for index,token := range expr{
+		if token.Type == tokenizer.TOKEN_LEFT_PARENTISESE{
+			PARENTISES_STACK = append(PARENTISES_STACK, index+1)
+		}
+		if token.Type == tokenizer.TOKEN_RIGHT_PARENTISESE{
+			value , err := Pop(&PARENTISES_STACK)
+			if err != nil{return NODE{} , errors.New("une paratese et refermer sans être ouverte")}
+			if len(PARENTISES_STACK) != 0{continue}
+			node , err := make_Expr_node(expr[value:index])
+			if err != nil{return NODE{} , err}
+			NodeChild = append(NodeChild, node)
+		}
+		if len(PARENTISES_STACK) != 0{continue}
+		if token.Type == tokenizer.TOKEN_NOMBRE{
+			node := NODE{
+				TOKEN: token,
+				Child_Node: nil,
+			}
+			NodeChild = append(NodeChild, node)
+		}
+		if token.Type == tokenizer.TOKEN_PLUS{
+			OPERATOR = append(OPERATOR, 1) // plus
+		}
+		if token.Type == tokenizer.TOKEN_MOIN{
+			OPERATOR = append(OPERATOR, 2) // moin
+		}
+		if token.Type == tokenizer.TOKEN_FOIS{
+			OPERATOR = append(OPERATOR, 3) // fois
+		}
+		if token.Type == tokenizer.TOKEN_DIVISER{
+			OPERATOR = append(OPERATOR, 4) // diviser
+		}
 	}
-	return NODE{} , errors.New("not an expresion")
+	if len(PARENTISES_STACK) != 0 {return NODE{} , errors.New("parentese non refermer")}
+	//2) order of operation
+	var order_of_operation []int
+	// scan for / and *
+	for index, operation := range OPERATOR{
+		if operation == 4{ //diviser
+			order_of_operation = append(order_of_operation, index)
+		}
+		if operation == 3{ // fois
+			order_of_operation = append(order_of_operation, index)
+		}
+	}
+	//scan for + and -
+	for index, operation := range OPERATOR{
+		if operation == 1{ //plus
+			order_of_operation = append(order_of_operation, index)
+		}
+		if operation == 2{ // moin
+			order_of_operation = append(order_of_operation, index)
+		}
+	}
+	//3) generate node
+	if len(NodeChild) != len(OPERATOR)+1 { return NODE{}, errors.New("nombre d'opérandes invalide") }
+	for _,index := range order_of_operation{
+		TOKEN := 0
+		switch OPERATOR[index]{
+			case 1: TOKEN = tokenizer.TOKEN_PLUS
+			case 2: TOKEN = tokenizer.TOKEN_MOIN
+			case 3: TOKEN = tokenizer.TOKEN_FOIS
+			case 4: TOKEN = tokenizer.TOKEN_DIVISER
+		}
+		node := NODE{
+			TOKEN: tokenizer.TOKEN{Type: TOKEN,Value: nil},
+			Child_Node: []NODE{
+    			NodeChild[index],
+    			NodeChild[index+1],
+			},
+		}
+		NodeChild = append(
+        	NodeChild[:index],
+        	append([]NODE{node}, NodeChild[index+2:]...)...,
+    	)//merge les deux node
+		OPERATOR = append(
+			OPERATOR[:index],
+			append([]int{},  OPERATOR[index+1:]...)...,
+		)
+		for x := range order_of_operation{ //retirer les valeur
+			if order_of_operation[x] > index{ order_of_operation[x] -= 1 }
+		}
+
+
+	}
+	if len(NodeChild) != 1{ return NODE{} , errors.New("expresion invalide")}
+
+	return NodeChild[0] , nil
 }
 
 func VARIABLE(tokens []tokenizer.TOKEN) NODE{
@@ -173,6 +269,12 @@ var tokenLabels = map[int]string{
 	tokenizer.TOKEN_à:           "à",
 	tokenizer.TOKEN_NOMBRE:      "NOMBRE",
 	tokenizer.TOKEN_POINT:       ".",
+	tokenizer.TOKEN_PLUS: "ADDITION",
+	tokenizer.TOKEN_MOIN: "SOUSTRACTION",
+	tokenizer.TOKEN_FOIS: "MULTIPLICATION",
+	tokenizer.TOKEN_DIVISER : "DIVISION",
+	tokenizer.TOKEN_LEFT_PARENTISESE : "(",
+	tokenizer.TOKEN_RIGHT_PARENTISESE : ")",
 }
 
 var typeLabels = map[int]string{

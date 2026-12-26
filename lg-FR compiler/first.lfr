@@ -1,2 +1,2 @@
 VARIABLE test TYPE ENTIER.
-METTRE test à 25.
+METTRE test à (35+ 6)*2.
