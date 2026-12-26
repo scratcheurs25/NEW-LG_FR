@@ -1,2 +1,2 @@
 VARIABLE hello TYPE ENTIER.
-METTRE hello à 125 * 2.
+METTRE hello à -(5 * 2).

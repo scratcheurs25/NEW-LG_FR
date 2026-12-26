@@ -46,18 +46,29 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		current_expresion_number++
 
 		if len(expr.Child_Node) != 2{
-			panic("une addition dois avoir deux enfant dans l'AST")
+			if len(expr.Child_Node) == 1{
+				CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+				code , usageA , after := exprToCode(expr.Child_Node[0])
+				CODE = CODE + code
+				AFTER = AFTER + after
+				CODE = CODE + "SOUSTRAIRE #0 "+usageA+" "+expresionName+"\n"
+				AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+				return CODE , expresionName , AFTER
+			}else{
+				panic("une soustraction dois avoir deux ou un enfant dans l'AST")
+			}
+		}else{
+			CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+			code , usageA , after := exprToCode(expr.Child_Node[0])
+			CODE = CODE + code
+			AFTER = AFTER + after
+			code , usageB , after := exprToCode(expr.Child_Node[1])
+			CODE = CODE + code
+			AFTER = AFTER + after
+			CODE = CODE + "SOUSTRAIRE "+usageA+" "+usageB+" "+expresionName+"\n"
+			AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+			return CODE , expresionName , AFTER
 		}
-		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
-		code , usageA , after := exprToCode(expr.Child_Node[0])
-		CODE = CODE + code
-		AFTER = AFTER + after
-		code , usageB , after := exprToCode(expr.Child_Node[1])
-		CODE = CODE + code
-		AFTER = AFTER + after
-		CODE = CODE + "SOUSTRAIRE "+usageA+" "+usageB+" "+expresionName+"\n"
-		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-		return CODE , expresionName , AFTER
 	}
 
 	if expr.TOKEN.Type == tokenizer.TOKEN_FOIS{
@@ -65,7 +76,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		current_expresion_number++
 
 		if len(expr.Child_Node) != 2{
-			panic("une addition dois avoir deux enfant dans l'AST")
+			panic("une multiplication dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
 		code , usageA , after := exprToCode(expr.Child_Node[0])
@@ -84,7 +95,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		current_expresion_number++
 
 		if len(expr.Child_Node) != 2{
-			panic("une addition dois avoir deux enfant dans l'AST")
+			panic("une division dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
 		code , usageA , after := exprToCode(expr.Child_Node[0])
