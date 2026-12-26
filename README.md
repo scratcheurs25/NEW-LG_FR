@@ -15,7 +15,7 @@ LG-FR (.lfr) ──► LG-SM (.sm) ──► Go (.go) ──► Exécutable
 
 **État du projet** — LG-FR prend en charge les déclarations et les expressions arithmétiques entières. LG-SM propose aussi les conditions, les boucles, les fonctions, les piles, les listes et les entrées-sorties. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
 
-[Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
+[Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
 
 ## Premiers pas
 
@@ -343,6 +343,45 @@ Si la comparaison n’affiche rien, les deux fichiers correspondent à la diffé
 > [!WARNING]
 > Le script Windows [self_compile.bat](lg-SM%20compiler/self_compile.bat) remplace directement `generator/generator.go` puis reconstruit `lg-sm.exe`. Vérifier les modifications locales avant de le lancer depuis `lg-SM compiler`.
 
+## Ancien interpréteur LG-FR
+
+La [première version de LG-FR](old%20lg-fr%20interpreter/README.md) visait à faciliter le passage de la programmation par blocs, comme dans Scratch, à la programmation textuelle en français. Elle est conservée dans [old lg-fr interpreter](old%20lg-fr%20interpreter) avec ses exemples et son [fichier de coloration pour Notepad++](old%20lg-fr%20interpreter/notepad%2B%2B.xml).
+
+Les deux versions utilisent l’extension `.lfr`, mais leurs instructions ne sont pas toutes compatibles. L’ancien interpréteur exécute directement `AFFICHER`, `ENTRER`, les conditions, les boucles et les fonctions. Dans la chaîne de compilation actuelle, ces fonctionnalités s’écrivent en LG-SM.
+
+### Essayer un programme interactif
+
+L’interpréteur utilise **Python 3.10 ou supérieur** pour la syntaxe `match` / `case`. Il fonctionne avec la bibliothèque standard de Python, sans installer Go. Enregistrer ces deux lignes dans `bonjour.lfr` à la racine du dépôt.
+
+```text
+AFFICHER <Quel est ton nom ?>.
+AFFICHER <Bonjour > + ENTRER.
+```
+
+Depuis la racine, lancer la commande adaptée au système.
+
+| Système | Commande |
+|---|---|
+| Windows avec Python 3.13 | `py -3.13 "old lg-fr interpreter/main.py" bonjour.lfr` |
+| Linux ou macOS | `python3 "old lg-fr interpreter/main.py" bonjour.lfr` |
+
+Si on saisit `Alice`, le programme affiche `Bonjour Alice`. Les chevrons délimitent le texte, `ENTRER` lit la saisie et `+` assemble les deux chaînes.
+
+### Comment le programme est exécuté
+
+Dans [main.py](old%20lg-fr%20interpreter/main.py), `eval` découpe le fichier à chaque point. Un compteur indique l’instruction à exécuter. `eval_line` traite son mot-clé et renvoie la position suivante. `eval_expr` calcule les expressions à la demande. Pour une boucle `REPETER`, `FIN` ramène le compteur au début du bloc et `STOP` le fait sortir de la boucle.
+
+Le programme [puissance.lfr](old%20lg-fr%20interpreter/puissance.lfr) illustre ce mécanisme. Il lit deux nombres avec `ENTRER COMME ENTIER`, puis multiplie un résultat initialisé à 1 par la base à chaque tour. Utiliser un **exposant strictement positif**, car le test d’arrêt arrive après la première multiplication.
+
+```powershell
+py -3.13 "old lg-fr interpreter/main.py" "old lg-fr interpreter/puissance.lfr"
+```
+
+Saisir `2`, puis `3`, en validant chaque nombre avec Entrée. Le programme affiche `8`. Pour découvrir les appels de fonctions, [test_program.lfr](old%20lg-fr%20interpreter/test_program.lfr) appelle trois fois la fonction `hello_world`.
+
+> [!NOTE]
+> L’ancien interpréteur lit les fichiers avec l’encodage par défaut du système. Sa vérification du `à` de `METTRE` dépend de cet encodage. Les exemples fournis avec `METTRE` ont fonctionné sous Windows avec la page de codes 1252. En mode UTF-8, ils peuvent déclencher `TypeError: METTRE doit avoir un à`. L’exemple `bonjour.lfr` ci-dessus fonctionne dans les deux modes.
+
 ## Dépannage
 
 | Symptôme | Vérification |
@@ -360,6 +399,7 @@ Si la comparaison n’affiche rien, les deux fichiers correspondent à la diffé
 | Dossier | Contenu |
 |---|---|
 | [lg-FR compiler](lg-FR%20compiler) | Point d’entrée `LG-FR.go`, analyse lexicale, construction de l’AST et génération du LG-SM. |
+| [old lg-fr interpreter](old%20lg-fr%20interpreter) | Ancien interpréteur Python, programmes `.lfr` et documentation d’origine. |
 | [lg-SM compiler](lg-SM%20compiler) | Point d’entrée `lg-sm.go`, analyse des instructions, génération du Go et runtime. |
 | [LG-SM_program](lg-SM%20compiler/LG-SM_program) | Exemples et bibliothèque d’affichage. |
 | [self_hosting](lg-SM%20compiler/self_hosting) | Sources LG-SM du générateur et fonction `QUOTE` pour les chaînes Go. |
