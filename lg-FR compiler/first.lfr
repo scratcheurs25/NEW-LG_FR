@@ -1,4 +1,4 @@
 VARIABLE test TYPE ENTIER.
 METTRE test à 5 - 3.
 METTRE test à test + 3.
-AFFICHER <hello world>.
+AFFICHER test COMME TEXT.

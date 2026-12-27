@@ -248,6 +248,12 @@ func TOKENIZE(TEXT string) []TOKEN {
 						Type : TOKEN_AFFICHER,
 						Value: nil,
 					})
+				case "COMME":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type : TOKEN_COMME,
+						Value: nil,
+					})
 				default :
 					TOKENS = append(TOKENS, custom_value(i))
 			}

@@ -30,6 +30,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			panic("une addition dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
 		code , usageA , after := exprToCode(expr.Child_Node[0])
 		CODE = CODE + code
 		AFTER = AFTER + after
@@ -48,6 +49,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		if len(expr.Child_Node) != 2{
 			if len(expr.Child_Node) == 1{
 				CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+				CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
 				code , usageA , after := exprToCode(expr.Child_Node[0])
 				CODE = CODE + code
 				AFTER = AFTER + after
@@ -59,6 +61,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			}
 		}else{
 			CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+			CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
 			code , usageA , after := exprToCode(expr.Child_Node[0])
 			CODE = CODE + code
 			AFTER = AFTER + after
@@ -79,6 +82,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			panic("une multiplication dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
 		code , usageA , after := exprToCode(expr.Child_Node[0])
 		CODE = CODE + code
 		AFTER = AFTER + after
@@ -98,6 +102,7 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			panic("une division dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
 		code , usageA , after := exprToCode(expr.Child_Node[0])
 		CODE = CODE + code
 		AFTER = AFTER + after
@@ -108,7 +113,26 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
 		return CODE , expresionName , AFTER
 	}
+	if expr.TOKEN.Type == tokenizer.TOKEN_COMME{
+		expresionName := "@"+ strconv.Itoa(current_expresion_number)
+		current_expresion_number++
 
+		if len(expr.Child_Node) != 2{
+			panic("un COMME dois avoir deux enfant dans l'AST")
+		}
+		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
+		code , usageA , after := exprToCode(expr.Child_Node[0])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		code , usageB , after := exprToCode(expr.Child_Node[1])
+		CODE = CODE + code
+		AFTER = AFTER + after
+		CODE = CODE + "COPIER "+usageA+" "+expresionName+" \n"
+		CODE = CODE + "CONVERTIRE "+expresionName+" "+usageB+" \n"
+		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+		return CODE , expresionName , AFTER
+	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_NOMBRE{
 		value , ok := expr.TOKEN.Value.(int)
 		if !ok{
@@ -129,6 +153,13 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			panic("valeur de TOKEN STRING pas text")
 		}
 		return "" , "@"+value , ""
+	}
+	if expr.TOKEN.Type == tokenizer.TOKEN_type{
+		value , ok := expr.TOKEN.Value.(int)
+		if !ok{
+			panic("valeur de TOKEN STRING pas text")
+		}
+		return "" , typeLabels[value] , ""
 	}
 
 	return "","",""
@@ -187,7 +218,7 @@ func makeNodeInstruction(node parser.NODE)string{
 		case tokenizer.TOKEN_AFFICHER:
 			CODE , usage , after := exprToCode(node.Child_Node[0])
 			fmt.Println(CODE + after)
-			CODE = CODE + "AFFICHER "+usage+ after
+			CODE = CODE + "AFFICHER "+usage+"\n"+ after
 			return CODE
 	}
 

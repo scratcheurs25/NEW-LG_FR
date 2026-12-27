@@ -40,12 +40,15 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		tokenizer.TOKEN_NOMBRE,
 		tokenizer.TOKEN_STRING,
 		tokenizer.TOKEN_IDENTIFIANT,
+		tokenizer.TOKEN_COMME,
+		tokenizer.TOKEN_type,
 	}
 
 	var PARENTISES_STACK []int
 	var NodeChild []NODE
 	var OPERATOR []int
 	var num_of_negatif = 0
+	var last_token = 0
 	// search for symbol 1)
 	isSymbol := true
 	for index,token := range expr{
@@ -72,7 +75,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		if len(PARENTISES_STACK) != 0{continue}
 		if token.Type == tokenizer.TOKEN_NOMBRE{
 			if !isSymbol{
-				return NODE{} , errors.New("un nombre ne peut pas suivre un autre nombre ou string ou identifiant") , false
+				return NODE{} , errors.New("un nombre ne peut pas suivre un autre nombre ou string ou identifiant ou type") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -81,9 +84,10 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 			}
 			NodeChild = append(NodeChild, node)
 		}
+
 		if token.Type == tokenizer.TOKEN_STRING{
 			if !isSymbol{
-				return NODE{} , errors.New("un string ne peut pas suivre un autre string ou nombre ou identifiant") , false
+				return NODE{} , errors.New("un string ne peut pas suivre un autre string ou nombre ou identifiant ou type") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -94,7 +98,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		}
 		if token.Type == tokenizer.TOKEN_IDENTIFIANT{
 			if !isSymbol{
-				return NODE{} , errors.New("un identifiant ne peut pas suivre un autre string ou nombre ou identifiant") , false
+				return NODE{} , errors.New("un identifiant ne peut pas suivre un autre string ou nombre ou identifiant ou type") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -102,6 +106,24 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 				Child_Node: nil,
 			}
 			NodeChild = append(NodeChild, node)
+		}
+		if token.Type == tokenizer.TOKEN_type{
+			if last_token != tokenizer.TOKEN_COMME{return NODE{}, errors.New("un token type dois être preceder d'un token COMME dans une expresion"), false}
+			if !isSymbol{
+				return NODE{} , errors.New("un type ne peut pas suivre un autre string ou nombre ou identifiant ou type") , false
+			}
+			isSymbol = false
+			node := NODE{
+				TOKEN: token,
+				Child_Node: nil,
+			}
+			NodeChild = append(NodeChild, node)
+		}
+		if token.Type == tokenizer.TOKEN_COMME{
+			if isSymbol{return NODE{}, errors.New("un symbol dois être suivis par un nombre: +"), false}
+			isSymbol = true
+			OPERATOR = append(OPERATOR, 6) // comme
+
 		}
 		if token.Type == tokenizer.TOKEN_PLUS{
 			if isSymbol{return NODE{}, errors.New("un symbol dois être suivis par un nombre: +"), false}
@@ -127,6 +149,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 			isSymbol = true
 			OPERATOR = append(OPERATOR, 4) // diviser
 		}
+		last_token = token.Type
 	}
 	if len(PARENTISES_STACK) != 0 {return NODE{} , errors.New("parentese non refermer"), false}
 	//2) order of operation
@@ -134,6 +157,12 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 	var order_of_operation []int
 	for index, operation := range OPERATOR{
 		if operation == 5{ //negate
+			order_of_operation = append(order_of_operation, index)
+		}
+	}
+	// scan for comme
+	for index, operation := range OPERATOR{
+		if operation == 6{ //comme
 			order_of_operation = append(order_of_operation, index)
 		}
 	}
@@ -166,6 +195,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 			case 3: TOKEN = tokenizer.TOKEN_FOIS
 			case 4: TOKEN = tokenizer.TOKEN_DIVISER
 			case 5: TOKEN = tokenizer.TOKEN_MOIN
+			case 6: TOKEN = tokenizer.TOKEN_COMME
 		}
 		if OPERATOR[index] != 5{
 			node := NODE{
@@ -380,6 +410,7 @@ var tokenLabels = map[int]string{
 	tokenizer.TOKEN_RIGHT_PARENTISESE : ")",
 	tokenizer.TOKEN_AFFICHER : "AFFICHER",
 	tokenizer.TOKEN_STRING : "TEXT",
+	tokenizer.TOKEN_COMME : "COMME",
 }
 
 var typeLabels = map[int]string{
