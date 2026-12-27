@@ -3,19 +3,18 @@
 **LG-FR** est un langage expérimental qui permet de déclarer des variables et d’écrire des calculs en français. Son compilateur produit du **LG-SM**, un langage intermédiaire où la mémoire et les opérations sont explicites. Un deuxième compilateur traduit le LG-SM en Go.
 
 ```text
-VARIABLE hello TYPE ENTIER.
-METTRE hello à -(5 * 2).
+AFFICHER <hello, > + (<world> + <!>).
 ```
 
-Ce [programme LG-FR](lg-FR%20compiler/first.lfr) place `-10` dans `hello`. On peut suivre le calcul depuis les deux lignes du fichier source jusqu’aux instructions Go qui manipulent la mémoire.
+Ce [programme LG-FR](lg-FR%20compiler/first.lfr) assemble trois morceaux de texte et affiche `hello, world!`. Il fonctionne aussi avec l’ancien interpréteur Python.
 
 ```text
 LG-FR (.lfr) ──► LG-SM (.sm) ──► Go (.go) ──► Exécutable
 ```
 
-**État du projet** — LG-FR prend en charge les déclarations et les expressions arithmétiques entières. LG-SM propose aussi les conditions, les boucles, les fonctions, les piles, les listes et les entrées-sorties. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
+**État du projet** — Le compilateur LG-FR gère les variables typées, les expressions arithmétiques entières, la concaténation de textes et l’affichage. LG-SM propose aussi les conditions, les boucles, les fonctions, les piles, les listes et les entrées-sorties. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
 
-[Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
+[Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Comparatif](#interpréteur-ou-compilateur) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
 
 ## Premiers pas
 
@@ -51,34 +50,32 @@ Pour conserver un exécutable, lancer `go build -o bonjour.exe "lg-SM compiler/o
 
 ### Aller du LG-FR au résultat
 
-Le fichier [first.lfr](lg-FR%20compiler/first.lfr) présenté en introduction contient un calcul. Comme LG-FR ne dispose pas encore d’une instruction d’affichage, on ajoute deux lignes au **fichier intermédiaire généré** pour lire le résultat. Le fichier `first.lfr` reste intact.
+Pour exécuter [first.lfr](lg-FR%20compiler/first.lfr) avec le nouveau compilateur, lancer les trois étapes depuis la racine du dépôt.
 
-**Windows avec PowerShell**
-
-```powershell
+```sh
 go -C "lg-FR compiler" run . --filename first.lfr --output "../lg-SM compiler/out/first.sm"
-Add-Content -LiteralPath "lg-SM compiler/out/first.sm" -Encoding ascii -Value "CONVERTIRE @hello TEXT","AFFICHER @hello"
 go -C "lg-SM compiler" run . --filename out/first.sm --output out/first.go
 go run "lg-SM compiler/out/first.go"
 ```
 
-<details>
-<summary><strong>Linux et macOS avec Bash</strong></summary>
-
-```bash
-go -C "lg-FR compiler" run . --filename first.lfr --output "../lg-SM compiler/out/first.sm"
-printf 'CONVERTIRE @hello TEXT\nAFFICHER @hello\n' >> "lg-SM compiler/out/first.sm"
-go -C "lg-SM compiler" run . --filename out/first.sm --output out/first.go
-go run "lg-SM compiler/out/first.go"
-```
-
-</details>
-
-La dernière commande affiche **`-10`**. Pour recommencer, relancer le bloc entier. La première commande recrée `first.sm` et efface les lignes d’affichage ajoutées lors de l’essai précédent.
+La dernière commande affiche **`hello, world!`**. Dans `lg-SM compiler/out/first.sm`, on retrouve les deux concaténations sous forme d’instructions `FUSIONER`, puis l’instruction `AFFICHER`.
 
 ## LG-FR
 
 Un fichier `.lfr` contient des instructions terminées par un point. Écrire les mots-clés en majuscules et conserver le `à` accentué de `METTRE`. Enregistrer le fichier en UTF-8.
+
+### Déclarer et modifier une variable
+
+Le [générateur LG-FR](lg-FR%20compiler/generator/generator.go) mémorise le type de chaque variable déclarée. Il utilise cette information pour traduire `+` en addition pour les entiers ou en concaténation pour les textes.
+
+```text
+VARIABLE total TYPE ENTIER.
+METTRE total à 16.
+METTRE total à total + 1.
+AFFICHER total COMME TEXT.
+```
+
+Le programme affiche `17`. La troisième ligne lit la valeur de `total` avant de lui affecter le résultat du calcul.
 
 | Instruction | Effet |
 |---|---|
@@ -113,9 +110,7 @@ Les parenthèses regroupent les calculs. Le signe unaire `-` est prioritaire sur
 
 ### Limites actuelles
 
-- Les déclarations acceptent `ENTIER`, `BOOLEEN`, `TEXT`, `CARATERE`, `LISTE` et `NULL`. Les expressions à droite de `à` sont limitées aux nombres entiers et aux opérateurs arithmétiques.
-- `METTRE total à total + 1.` ne fonctionne pas encore. Le parseur d’expressions ne lit pas la valeur d’une variable. En LG-SM, l’équivalent est `AJOUTER @total #1 @total`.
-- Les boucles, les fonctions et l’affichage sont disponibles en LG-SM. On peut les écrire directement dans un fichier `.sm`.
+- La saisie, les conditions, les boucles et les fonctions restent disponibles directement en LG-SM ou dans l’ancien interpréteur LG-FR.
 - Le compilateur LG-FR génère actuellement une mémoire de **1 024 cases**. Certaines erreurs de syntaxe interrompent la compilation avec un `panic` Go.
 
 ## Compilation détaillée
@@ -157,7 +152,7 @@ Dans le [générateur LG-FR](lg-FR%20compiler/generator/generator.go), `Transfor
 2. La valeur immédiate ou l’adresse qui contient le résultat.
 3. Les instructions de libération à exécuter après la copie du résultat.
 
-Voici le [LG-SM produit pour first.lfr](lg-FR%20compiler/test.sm), avant l’ajout de l’affichage.
+Voici le code LG-SM généré pour `VARIABLE hello TYPE ENTIER.` suivi de `METTRE hello à -(5 * 2).` Il illustre la gestion des cases temporaires.
 
 ```text
 EXECUTION
@@ -167,8 +162,10 @@ ALLOUER @hello
 TYPE @hello ENTIER
 @0 PRO_ADDRESSE_LIBRE
 ALLOUER @0
+TYPE @0 ENTIER
 @1 PRO_ADDRESSE_LIBRE
 ALLOUER @1
+TYPE @1 ENTIER
 MULTIPLIER #5 #2 @1
 SOUSTRAIRE #0 @1 @0
 COPIER @0 @hello
@@ -347,7 +344,24 @@ Si la comparaison n’affiche rien, les deux fichiers correspondent à la diffé
 
 La [première version de LG-FR](old%20lg-fr%20interpreter/README.md) visait à faciliter le passage de la programmation par blocs, comme dans Scratch, à la programmation textuelle en français. Elle est conservée dans [old lg-fr interpreter](old%20lg-fr%20interpreter) avec ses exemples et son [fichier de coloration pour Notepad++](old%20lg-fr%20interpreter/notepad%2B%2B.xml).
 
-Les deux versions utilisent l’extension `.lfr`, mais leurs instructions ne sont pas toutes compatibles. L’ancien interpréteur exécute directement `AFFICHER`, `ENTRER`, les conditions, les boucles et les fonctions. Dans la chaîne de compilation actuelle, ces fonctionnalités s’écrivent en LG-SM.
+### Interpréteur ou compilateur
+
+Les deux versions lisent des fichiers `.lfr`. Pour choisir laquelle utiliser, le tableau compare ce qu’on peut écrire **directement en LG-FR**. Les instructions propres au langage intermédiaire LG-SM sont présentées [plus haut](#lg-sm).
+
+| Critère | Ancien interpréteur LG-FR | Nouveau compilateur LG-FR |
+|---|---|---|
+| Exécution | [Python](old%20lg-fr%20interpreter/main.py) lit et exécute les instructions du fichier. | [LG-FR](lg-FR%20compiler/LG-FR.go) produit du LG-SM, puis LG-SM produit du Go. |
+| Prérequis | Python 3.10 ou supérieur à chaque lancement. | Go 1.25.5 ou supérieur pour construire le programme. L’exécutable obtenu fonctionne sans Go ni Python. |
+| Analyse du code | Découpage aux points et évaluation des expressions à la demande. | Découpage en tokens, construction d’un arbre syntaxique (AST), puis génération de code. |
+| Texte et affichage | `AFFICHER` ajoute un saut de ligne. `IMPRIMER` garde le curseur sur la même ligne. | `AFFICHER` et la concaténation de textes avec `+` sont disponibles. |
+| Saisie au clavier | `ENTRER` lit une ligne. `ENTRER COMME ENTIER` la convertit en entier. | La saisie se fait pour le moment en LG-SM. |
+| Variables | `VARIABLE` et `METTRE` permettent de déclarer, lire et modifier une valeur. | `VARIABLE` réserve une case typée. `METTRE` peut [réutiliser la valeur de la variable](#déclarer-et-modifier-une-variable) dans le calcul. |
+| Division | `17 / 5` donne `3.4`. | La division entière `17 / 5` donne `3`. |
+| Conditions et boucles | `SI … ALORS`, `SINON`, `REPETER`, `STOP` et `FIN`. | Disponibles en LG-SM. |
+| Fonctions | `FONCTION` et `EXECUTER` avec passage d’arguments. | Disponibles en LG-SM. |
+| Exemple à essayer | [puissance.lfr](old%20lg-fr%20interpreter/puissance.lfr) pour la saisie et les boucles. | [first.lfr](lg-FR%20compiler/first.lfr) pour suivre la compilation jusqu’au Go. |
+
+**Deux essais pour comparer les résultats.** Les deux versions affichent `hello, world!` avec `first.lfr`. Avec `AFFICHER (17 / 5) COMME TEXT.`, elles affichent respectivement `3.4` et `3`. La différence vient de la division, qui a lieu avant la conversion en texte.
 
 ### Essayer un programme interactif
 
@@ -388,7 +402,7 @@ Saisir `2`, puis `3`, en validant chaque nombre avec Entrée. Le programme affic
 |---|---|
 | Go ne trouve pas de `go.mod` | Le dépôt contient deux modules. Utiliser `go -C "lg-FR compiler"` ou `go -C "lg-SM compiler"` suivi de la commande Go. |
 | `runtime/runtime.Cgo` ou un fichier importé est introuvable | Vérifier le dossier de lancement du compilateur LG-SM et le chemin de l’import sans extension. |
-| Le programme LG-FR ne produit aucune sortie visible | Une affectation garde le résultat en mémoire. Ajouter la conversion et l’affichage dans le fichier intermédiaire comme dans les [premiers pas](#premiers-pas). |
+| Le programme LG-FR ne produit aucune sortie visible | Utiliser `AFFICHER` et exécuter le fichier Go généré comme dans les [premiers pas](#premiers-pas). |
 | Go signale `main redeclared` ou des symboles `RT_` redéclarés | Le dossier `out` peut contenir plusieurs programmes avec leur propre runtime. Indiquer uniquement les fichiers du programme voulu à `go run` ou `go build`. |
 | Go signale `undefined: INCREMENT` | Inclure le fichier qui définit la fonction dans la même commande Go que le programme généré. Voir [Appels Go](#appels-go). |
 

@@ -22,7 +22,7 @@ var typeLabels = map[int]string{
 }
 var current_expresion_number int = 0
 
-var variable_type map[string]int;
+var variable_type = make(map[string]int)
 //expresion to code (expresion) (MORE_CODE,usage,after)
 func exprToCode(expr parser.NODE)(string,Usage,string){
 	CODE := ""
