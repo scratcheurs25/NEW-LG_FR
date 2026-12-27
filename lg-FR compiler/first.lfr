@@ -1,4 +1,1 @@
-VARIABLE test TYPE ENTIER.
-METTRE test à 5 - 3.
-METTRE test à test + 3.
-AFFICHER test COMME TEXT.
+AFFICHER <hello, > + (<world> + <!>).

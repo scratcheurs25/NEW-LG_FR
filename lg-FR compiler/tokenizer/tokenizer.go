@@ -51,10 +51,15 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
     for _, char := range line { // regarde tout les caratere d'une line et le store dans char
         switch char { // pour chaque char
         case '<': // si il y a un <
+
 			is_number = false
+
 			if !insideGillmet{
             	insideBrackets = true // on est entre <>
-
+				if current.Len() > 0 {
+					parts = append(parts, current.String())
+					current.Reset()
+				}// commencer un nouveaux token quand il y a un <
 			}
 			current.WriteRune(char) // ecrire le caratere
         case '>': // si il y a un >

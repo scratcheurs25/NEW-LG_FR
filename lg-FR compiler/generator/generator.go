@@ -7,6 +7,11 @@ import (
 	"strconv"
 )
 
+type Usage struct{
+	usage  string
+	Type int
+}
+
 var typeLabels = map[int]string{
 	tokenizer.TYPE_NULL:     "NULL",
 	tokenizer.TYPE_ENTIER:   "ENTIER",
@@ -17,8 +22,9 @@ var typeLabels = map[int]string{
 }
 var current_expresion_number int = 0
 
+var variable_type map[string]int;
 //expresion to code (expresion) (MORE_CODE,usage,after)
-func exprToCode(expr parser.NODE)(string,string,string){
+func exprToCode(expr parser.NODE)(string,Usage,string){
 	CODE := ""
 	AFTER := ""
 
@@ -30,16 +36,22 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			panic("une addition dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
-		CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
+
 		code , usageA , after := exprToCode(expr.Child_Node[0])
 		CODE = CODE + code
 		AFTER = AFTER + after
 		code , usageB , after := exprToCode(expr.Child_Node[1])
 		CODE = CODE + code
 		AFTER = AFTER + after
-		CODE = CODE + "AJOUTER "+usageA+" "+usageB+" "+expresionName+"\n"
+		if usageA.Type != usageB.Type {panic("better error handleling later")}
+		CODE = CODE + "TYPE "+expresionName+" "+typeLabels[usageA.Type]+"\n"
+		if usageA.Type == tokenizer.TYPE_ENTIER {CODE = CODE + "AJOUTER "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"}
+		if usageA.Type == tokenizer.TYPE_TEXT {CODE = CODE + "FUSIONER "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"}
 		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-		return CODE , expresionName , AFTER
+		return CODE , Usage{
+						usage: expresionName,
+						Type: usageA.Type,
+						} , AFTER
 	}
 
 	if expr.TOKEN.Type == tokenizer.TOKEN_MOIN{
@@ -53,9 +65,13 @@ func exprToCode(expr parser.NODE)(string,string,string){
 				code , usageA , after := exprToCode(expr.Child_Node[0])
 				CODE = CODE + code
 				AFTER = AFTER + after
-				CODE = CODE + "SOUSTRAIRE #0 "+usageA+" "+expresionName+"\n"
+				CODE = CODE + "SOUSTRAIRE #0 "+usageA.usage+" "+expresionName+"\n"
 				AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-				return CODE , expresionName , AFTER
+				if usageA.Type != tokenizer.TYPE_ENTIER {panic("better error handleling later")}
+				return CODE , Usage{
+						usage: expresionName,
+						Type: tokenizer.TYPE_ENTIER,
+						} , AFTER
 			}else{
 				panic("une soustraction dois avoir deux ou un enfant dans l'AST")
 			}
@@ -68,9 +84,14 @@ func exprToCode(expr parser.NODE)(string,string,string){
 			code , usageB , after := exprToCode(expr.Child_Node[1])
 			CODE = CODE + code
 			AFTER = AFTER + after
-			CODE = CODE + "SOUSTRAIRE "+usageA+" "+usageB+" "+expresionName+"\n"
+			CODE = CODE + "SOUSTRAIRE "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"
 			AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-			return CODE , expresionName , AFTER
+			if usageA.Type != tokenizer.TYPE_ENTIER || usageA.Type != usageB.Type {panic("better error handleling later")}
+
+			return CODE , Usage{
+						usage: expresionName,
+						Type: tokenizer.TYPE_ENTIER,
+						}, AFTER
 		}
 	}
 
@@ -89,9 +110,13 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		code , usageB , after := exprToCode(expr.Child_Node[1])
 		CODE = CODE + code
 		AFTER = AFTER + after
-		CODE = CODE + "MULTIPLIER "+usageA+" "+usageB+" "+expresionName+"\n"
+		CODE = CODE + "MULTIPLIER "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"
 		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-		return CODE , expresionName , AFTER
+		if usageA.Type != tokenizer.TYPE_ENTIER || usageA.Type != usageB.Type {panic("better error handleling later")}
+		return CODE , Usage{
+						usage: expresionName,
+						Type: tokenizer.TYPE_ENTIER,
+						} , AFTER
 	}
 
 	if expr.TOKEN.Type == tokenizer.TOKEN_DIVISER{
@@ -109,9 +134,13 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		code , usageB , after := exprToCode(expr.Child_Node[1])
 		CODE = CODE + code
 		AFTER = AFTER + after
-		CODE = CODE + "DIVISER_ENTIER "+usageA+" "+usageB+" "+expresionName+"\n"
+		CODE = CODE + "DIVISER_ENTIER "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"
 		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-		return CODE , expresionName , AFTER
+		if usageA.Type != tokenizer.TYPE_ENTIER || usageA.Type != usageB.Type {panic("better error handleling later")}
+		return CODE , Usage{
+						usage: expresionName,
+						Type: tokenizer.TYPE_ENTIER,
+						} , AFTER
 	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_COMME{
 		expresionName := "@"+ strconv.Itoa(current_expresion_number)
@@ -128,41 +157,54 @@ func exprToCode(expr parser.NODE)(string,string,string){
 		code , usageB , after := exprToCode(expr.Child_Node[1])
 		CODE = CODE + code
 		AFTER = AFTER + after
-		CODE = CODE + "COPIER "+usageA+" "+expresionName+" \n"
-		CODE = CODE + "CONVERTIRE "+expresionName+" "+usageB+" \n"
+		CODE = CODE + "COPIER "+usageA.usage+" "+expresionName+" \n"
+		CODE = CODE + "CONVERTIRE "+expresionName+" "+usageB.usage+" \n"
 		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
-		return CODE , expresionName , AFTER
+		return CODE , Usage{
+						usage: expresionName,
+						Type: usageB.Type,
+						} , AFTER
 	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_NOMBRE{
 		value , ok := expr.TOKEN.Value.(int)
 		if !ok{
 			panic("valeur de TOKEN NOMBRE non-entiere")
 		}
-		return "" , "#"+strconv.Itoa(value),""
+		return "" , Usage{
+						usage: "#"+strconv.Itoa(value),
+						Type: tokenizer.TYPE_ENTIER,
+						},""
 	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_STRING{
 		value , ok := expr.TOKEN.Value.(string)
 		if !ok{
 			panic("valeur de TOKEN STRING pas text")
 		}
-		return "" , "#<"+value+">" , ""
+		return "" , Usage{
+				usage :"#<"+value+">" ,
+				Type: tokenizer.TYPE_TEXT,
+			}, ""
 	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_IDENTIFIANT{
 		value , ok := expr.TOKEN.Value.(string)
 		if !ok{
 			panic("valeur de TOKEN STRING pas text")
 		}
-		return "" , "@"+value , ""
+		return "" , Usage{
+			usage :"@"+value ,
+		 	Type: variable_type[value],}, ""
 	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_type{
 		value , ok := expr.TOKEN.Value.(int)
 		if !ok{
 			panic("valeur de TOKEN STRING pas text")
 		}
-		return "" , typeLabels[value] , ""
+		return "" , Usage{
+				usage :typeLabels[value] ,
+		 	Type: value,}, ""
 	}
 
-	return "","",""
+	return "",Usage{},""
 }
 
 //transform ast to LG-SM
@@ -181,9 +223,10 @@ func makeNodeInstruction(node parser.NODE)string{
 			if !ok{
 				panic("invalid type")
 			}
+
 			TYPE := typeLabels[Type]
 			CODE = CODE + "TYPE @"+name+" "+TYPE+"\n"
-
+			variable_type[name] = Type
 			return CODE
 
 			/*
@@ -203,7 +246,7 @@ func makeNodeInstruction(node parser.NODE)string{
 			}
 			CODE , usage , after := exprToCode(node.Child_Node[0].Child_Node[0].Child_Node[0])
 
-			CODE = CODE + "COPIER "+usage+" @"+name+"\n" + after
+			CODE = CODE + "COPIER "+usage.usage+" @"+name+"\n" + after
 			return CODE
 
 			/*
@@ -218,7 +261,7 @@ func makeNodeInstruction(node parser.NODE)string{
 		case tokenizer.TOKEN_AFFICHER:
 			CODE , usage , after := exprToCode(node.Child_Node[0])
 			fmt.Println(CODE + after)
-			CODE = CODE + "AFFICHER "+usage+"\n"+ after
+			CODE = CODE + "AFFICHER "+usage.usage+"\n"+ after
 			return CODE
 	}
 
