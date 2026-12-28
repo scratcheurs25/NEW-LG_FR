@@ -25,7 +25,10 @@ type RT_ARGUMENT struct{
 	Address int
 	Immediate RT_MemCase
 }
-
+type RT_CONST_SCOPE struct{
+	const_list map[string]int
+	before_scope []map[string]int
+}
 const(
 		TYPE_NULL int8 = 0
 		TYPE_ENTIER int8 = 1
@@ -43,6 +46,7 @@ var (
 	RT_Allouer []bool
 	RT_Reader = bufio.NewReader(os.Stdin) // pour lire la console
 	RT_SCOPE []int
+	RT_Const_Scope RT_CONST_SCOPE
 	RT_LAST_ELEMENT_IN_SCOPE int = 0
 	RT_SCOPE_START []int
 	BASE_CASE RT_MemCase = RT_MemCase{
@@ -52,7 +56,8 @@ var (
 )
 func RT_Make_Mem(size int){
 	RT_Allouer = make([]bool, size)
-
+	RT_Const_Scope.const_list = make(map[string]int)
+	RT_Const_Scope.before_scope = make([]map[string]int, 0)
 	RT_LAST_ELEMENT_IN_SCOPE = 0
 	RT_SCOPE_START = nil
 
@@ -62,11 +67,18 @@ func RT_Make_Mem(size int){
 func RT_Const_maker(name string,value int){
     RT_CONST_VAR[name] = value
 }
+func RT_Const_scope_maker(name string, value int){
+	RT_Const_Scope.const_list[name] = value
+}
 
 func RT_GET_CONST(name string) RT_ARGUMENT{
 	return RT_MAKE_ADDRESS(RT_CONST_VAR[name])
-	
 }
+
+func RT_Get_scope_const(name string) RT_ARGUMENT{
+	return RT_MAKE_ADDRESS(RT_Const_Scope.const_list[name])
+}
+
 func RT_Verify_Tape(address RT_ARGUMENT) {
     if !address.IsAddress {
         return
@@ -612,6 +624,8 @@ func RT_ENTRER_SCOPE() {
         RT_SCOPE_START,
         RT_LAST_ELEMENT_IN_SCOPE,
     )
+	RT_Const_Scope.before_scope = append(RT_Const_Scope.before_scope, RT_Const_Scope.const_list)
+	RT_Const_Scope.const_list = make(map[string]int)
 }
 
 func RT_LOCAL(address RT_ARGUMENT){//aloue une address et stoke la dans scope
@@ -625,6 +639,14 @@ func RT_LOCAL(address RT_ARGUMENT){//aloue une address et stoke la dans scope
 	RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE] = address.Address
 }
 
+func RT_POP_CONST_LIST(list *[]map[string]int) map[string]int {
+    if len(*list) == 0 {
+        panic("cannot POP an empty list")
+    }
+    last := (*list)[len(*list)-1]
+    *list = (*list)[:len(*list)-1]
+    return last
+}
 func RT_RETOUR() {
     n := len(RT_SCOPE_START)
 
@@ -639,6 +661,8 @@ func RT_RETOUR() {
         RT_LIBERATION(RT_MAKE_ADDRESS(RT_SCOPE[RT_LAST_ELEMENT_IN_SCOPE]))
         RT_LAST_ELEMENT_IN_SCOPE--
     }
+	RT_Const_Scope.const_list = RT_POP_CONST_LIST(&RT_Const_Scope.before_scope)
+	
 }
 
 func RT_LIBERER(address RT_ARGUMENT){
@@ -679,27 +703,10 @@ func RT_MAKE_IMMEDIATE(Type int , Value []byte) RT_ARGUMENT{
 
 
 func main(){
-RT_Make_Mem(1024)
-RT_Const_maker("test", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("test"))
-RT_Set_type(RT_GET_CONST("test"),1)
-RT_Const_maker("0", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("0"))
-RT_Set_type(RT_GET_CONST("0"),1)
-RT_SOUSTRAIRE(RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(5))),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(3))),RT_GET_CONST("0"))
-RT_copy(RT_GET_CONST("0"),RT_GET_CONST("test"))
-RT_LIBERATION(RT_GET_CONST("0"))
-RT_Const_maker("1", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("1"))
-RT_Set_type(RT_GET_CONST("1"),1)
-RT_AJOUTER(RT_GET_CONST("test"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(3))),RT_GET_CONST("1"))
-RT_copy(RT_GET_CONST("1"),RT_GET_CONST("test"))
-RT_LIBERATION(RT_GET_CONST("1"))
-RT_Const_maker("2", RT_PRO_ADDRESSE_LIBRE())
-RT_ALLOUER(RT_GET_CONST("2"))
-RT_Set_type(RT_GET_CONST("2"),1)
-RT_copy(RT_GET_CONST("test"),RT_GET_CONST("2"))
-RT_Convert(RT_GET_CONST("2"),4)
-RT_Afficher(RT_GET_CONST("2"))
-RT_LIBERATION(RT_GET_CONST("2"))
+RT_Make_Mem(1)
+RT_Const_scope_maker("adresse", RT_PRO_ADDRESSE_LIBRE())
+RT_ALLOUER(RT_Get_scope_const("adresse"))
+RT_Set_type(RT_Get_scope_const("adresse"),4)
+RT_Set_value(RT_Get_scope_const("adresse"),RT_String_to_byte("hello world"))
+RT_Afficher(RT_Get_scope_const("adresse"))
 }

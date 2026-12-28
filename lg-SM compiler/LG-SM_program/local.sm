@@ -1,0 +1,9 @@
+EXECUTION
+TAILLE_MEMOIRE 1
+
+/adresse PRO_ADDRESSE_LIBRE
+ALLOUER /adresse
+TYPE /adresse TEXT
+METTRE /adresse <hello world>
+
+AFFICHER /adresse

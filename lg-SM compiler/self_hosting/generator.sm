@@ -2,7 +2,7 @@
 
 IMPORT self_hosting/libs/QUOTE
 
-FONCTION VERIFIER // (@var , ENTIER) 
+FONCTION VERIFIER // (@var , ENTIER)
 
 @VERIF_TYPE PRO_ADDRESSE_LIBRE
 LOCAL @VERIF_TYPE
@@ -206,8 +206,8 @@ CONDITION_EGAL @ADDRESS_argument_type #10 @ADDRESS_verification
 SI @ADDRESS_verification
     DEPILER_ARGUMENT @ADDRESS_TEXT // suprimer le 0
     OBTENIR_TYPE @ADDRESS_ARGUMENT_value @ADDRESS_IMMEDIATE_TYPE
-    
-    EMPILER_ARGUMENT @ADDRESS_IMMEDIATE_TYPE 
+
+    EMPILER_ARGUMENT @ADDRESS_IMMEDIATE_TYPE
     EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
     EXECUTER IMMEDIATE // IMMEDIATE (type , value)
 
@@ -220,7 +220,25 @@ SI @ADDRESS_verification
 
 
     EMPILER_ARGUMENT @ADDRESS_TEXT
-     
+
+FIN
+
+
+// local 7
+CONDITION_EGAL @ADDRESS_argument_type #11 @ADDRESS_verification
+SI @ADDRESS_verification
+    // TYPE TEXT
+    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    EMPILER_ARGUMENT #4
+    EXECUTER VERIFIER
+
+    DEPILER_ARGUMENT @ADDRESS_TEXT // suprimer le 0
+    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    EXECUTER QUOTE
+    DEPILER_ARGUMENT @ADDRESS_FUSION
+    FUSIONER #<RT_Get_scope_const(> @ADDRESS_FUSION @ADDRESS_TEXT
+    FUSIONER @ADDRESS_TEXT #<)> @ADDRESS_TEXT
+    EMPILER_ARGUMENT @ADDRESS_TEXT
 FIN
 
 RETOUR
@@ -293,7 +311,7 @@ CONDITION_EGAL @Mettre_second_argument_type #8 @Mettre_second_verificateur
 
 SI @Mettre_second_verificateur
     EMPILER_ARGUMENT @Mettre_second_ARGUMENT_value
-    EMPILER_ARGUMENT #2 //caratere 
+    EMPILER_ARGUMENT #2 //caratere
     EXECUTER VERIFIER
 
     DEPILER_ARGUMENT @Mettre_second_TEXT
@@ -343,13 +361,8 @@ FONCTION CONST
 LOCAL @CONST_verificateur
 TYPE @CONST_verificateur BOOLEEN
 
-@ARGS_PRO_ADDRESSE_LIBRE PRO_ADDRESSE_LIBRE
-LOCAL @ARGS_PRO_ADDRESSE_LIBRE
-TYPE @ARGS_PRO_ADDRESSE_LIBRE ENTIER
-METTRE @ARGS_PRO_ADDRESSE_LIBRE 2
-
-
-CONDITION_EGAL @Second_args_type @ARGS_PRO_ADDRESSE_LIBRE @CONST_verificateur
+// si c'est pro addresse libre
+CONDITION_EGAL @Second_args_type #2 @CONST_verificateur
 SI @CONST_verificateur
     EMPILER_ARGUMENT @First_args_value //met la nom de la constante entre guillmet
     EXECUTER QUOTE
@@ -362,6 +375,38 @@ AUTREMENT
     EXECUTER QUOTE
     DEPILER_ARGUMENT @FUSION
     FUSIONER #<RT_Const_maker(> @FUSION @TEXT
+    FUSIONER @TEXT #<, > @TEXT
+    TYPE @FUSION ENTIER
+    COPIER @Second_args_value @FUSION // un entier dans le 2eme argument
+    CONVERTIRE @FUSION TEXT // remet en text
+    FUSIONER @TEXT @FUSION @TEXT
+    FUSIONER @TEXT #<)\n> @TEXT
+    EMPILER_ARGUMENT @TEXT
+FIN
+
+RETOUR
+
+
+FONCTION CONST_LOCAL
+
+@CONST_verificateur PRO_ADDRESSE_LIBRE
+LOCAL @CONST_verificateur
+TYPE @CONST_verificateur BOOLEEN
+
+// si c'est pro addresse libre
+CONDITION_EGAL @Second_args_type #2 @CONST_verificateur
+SI @CONST_verificateur
+    EMPILER_ARGUMENT @First_args_value //met la nom de la constante entre guillmet
+    EXECUTER QUOTE
+    DEPILER_ARGUMENT @FUSION
+    FUSIONER #<RT_Const_scope_maker(> @FUSION @TEXT
+    FUSIONER @TEXT #<, RT_PRO_ADDRESSE_LIBRE())\n> @TEXT
+    EMPILER_ARGUMENT @TEXT
+AUTREMENT
+    EMPILER_ARGUMENT @First_args_value //met la nom de la constante entre guillmet
+    EXECUTER QUOTE
+    DEPILER_ARGUMENT @FUSION
+    FUSIONER #<RT_Const_scope_maker(> @FUSION @TEXT
     FUSIONER @TEXT #<, > @TEXT
     TYPE @FUSION ENTIER
     COPIER @Second_args_value @FUSION // un entier dans le 2eme argument
@@ -686,6 +731,14 @@ DEPILER_ARGUMENT @TEXT
 EXECUTER CONST //si c'est un const
 
 FIN
+//local const 1
+CONDITION_EGAL @Instruction_Type #52 @Verificateur
+SI @Verificateur
+DEPILER_ARGUMENT @TEXT
+EXECUTER CONST_LOCAL //si c'est un local const /local
+
+FIN
+
 //EXECUTION 33
 CONDITION_EGAL @Instruction_Type #33 @Verificateur
 SI @Verificateur

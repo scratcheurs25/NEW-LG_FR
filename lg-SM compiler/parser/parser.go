@@ -20,6 +20,7 @@ const(
 	ARGS_TYPE_VALEUR_CARATERE = 8
 	ARGS_TYPE_BOOLEEN = 9
 	ARGS_TYPE_IMMEDIATE = 10
+	ARGS_TYPE_LOCAL = 11
 
 	INSTRUCTION_CONST = 1
 	INSTRUCTION_TYPE = 2
@@ -72,6 +73,7 @@ const(
 	INSTRUCTION_QUITTER = 49
 	INSTRUCTION_AUTREMENT = 50
 	INSTRUCTION_LOCAL = 51
+	INSTRUCTION_LOCAL_VAR = 52
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -175,6 +177,7 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_QUITTER : return "QUITTER"
 	case INSTRUCTION_AUTREMENT : return "AUTREMENT"
 	case INSTRUCTION_LOCAL : return  "LOCAL"
+	case INSTRUCTION_LOCAL_VAR : return "LOCAL VAR"
     default: return "UNKNOWN"
     }
 }
@@ -254,6 +257,13 @@ func GetConstType(word string) (bool , Argument){
 				return true , Argument{
 					Type: ARGS_TYPE_CONST,
 					Value: strings.TrimPrefix(word, "@"),
+				}
+			}
+
+			if strings.HasPrefix(word,"/"){
+				return true , Argument{
+					Type: ARGS_TYPE_LOCAL,
+					Value: strings.TrimPrefix(word, "/"),
 				}
 			}
 			return false , BaseArg
@@ -369,7 +379,7 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
         case '<': // si il y a un <
 			if !insideGillmet{
             	insideBrackets = true // on est entre <>
-            	
+
 			}
 			current.WriteRune(char) // ecrire le caratere
         case '>': // si il y a un >
@@ -412,6 +422,7 @@ func MATH_EXPRETION(parts []string)(Argument, Argument , Argument){
 
 
 func line_to_instruction(line string)Instruction{
+
 	parts := SplitLine(line) // split avec les espace mais pas ceux entre <>
 
 	if len(parts) == 0 {
@@ -419,6 +430,10 @@ func line_to_instruction(line string)Instruction{
 	}
 
 	KEYWORD := parts[0]
+
+	if strings.HasPrefix(KEYWORD, "//") {
+ 		  return BaseInst
+	}
 
 
 
@@ -475,6 +490,61 @@ func line_to_instruction(line string)Instruction{
 			},
 		}
     }
+
+ 	if strings.HasPrefix(KEYWORD, "/") {
+
+		if len(parts) < 2 { // verifie le nombre d'argument
+    		fmt.Println("Erreur : argument manquant")
+    		return BaseInst
+		}
+
+
+        KEYWORD = strings.TrimPrefix(KEYWORD, "/")
+		// for the /name PRO_ADDRESSE_LIBRE case
+		if (parts[1] == "PRO_ADDRESSE_LIBRE"){
+			return Instruction{
+				Type: INSTRUCTION_LOCAL_VAR,
+				Args: [4]Argument{
+					{
+						ARGS_TYPE_NAME,
+						KEYWORD,
+					},
+					{
+						ARGS_TYPE_PRO_ADDRESS_LIBRE,
+						nil,
+					},
+					BaseArg,
+					BaseArg,
+				},
+			}
+		}
+
+
+		number, err := strconv.Atoi(parts[1])
+
+		if err != nil {
+    		fmt.Println("Erreur de conversion :", err)
+    		return BaseInst
+		}
+
+		return Instruction{
+			Type: INSTRUCTION_LOCAL_VAR,
+			Args: [4]Argument{
+				{
+					ARGS_TYPE_NAME,
+					KEYWORD,
+				},
+				{
+					ARGS_TYPE_ADDRESS,
+					number,
+				},BaseArg,
+				BaseArg,
+
+			},
+		}
+    }
+
+
 	Type := BaseInst.Type
 	argumentA := BaseArg
 	argumentB := BaseArg

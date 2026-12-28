@@ -189,7 +189,8 @@ Le langage intermédiaire s’utilise aussi seul. Un fichier `.sm` contient gén
 
 | Écriture | Signification |
 |---|---|
-| `@total` | Nom associé à une adresse mémoire. |
+| `@total` | Nom global associé à une adresse mémoire. |
+| `/total` | Nom local au programme principal ou à l’appel de fonction en cours. |
 | `5` | Dans un argument d’adresse, désigne la case d’indice 5. |
 | `#5` | Entier immédiat de valeur 5, utilisable en lecture. |
 | `#<Bonjour tout le monde>` | Texte immédiat, espaces compris. |
@@ -200,7 +201,7 @@ Le langage intermédiaire s’utilise aussi seul. Un fichier `.sm` contient gén
 - `@total PRO_ADDRESSE_LIBRE` associe un nom à la première case libre. `ALLOUER @total` réserve ensuite cette case.
 - `TYPE @total ENTIER` définit son type. `CONVERTIRE @total TEXT` convertit la valeur en texte dans la même case.
 - `EFFACER` vide une case. `LIBERER` la rend disponible. `LIBERATION` la libère, efface sa valeur et remet son type à `NULL`.
-- Dans une fonction, `LOCAL` réserve une case que `RETOUR` libérera automatiquement.
+- Dans une fonction, déclare `/total PRO_ADDRESSE_LIBRE` puis réserve la case avec `LOCAL /total`. `RETOUR` la libère et rétablit les noms locaux de l’appelant. Voir [l’exemple complet](lg-SM%20compiler/doc.md#local-variables).
 
 ### Exemple avec boucle et fonction importée
 

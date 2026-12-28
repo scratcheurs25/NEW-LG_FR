@@ -158,7 +158,7 @@ This creates a memory tape containing 1024 slots.
 
 ## 3.2 Declaring addresses
 
-Addresses are declared using the `@` prefix.
+Use `@name` for a global address name and `/name` for a name local to the current call. Both can appear wherever an instruction expects an address.
 
 ```lg-sm
 EXECUTION
@@ -198,6 +198,36 @@ Both instructions reference address 0.
 
 In an input position, `#0` passes the integer zero directly. See [Immediate values](#immediate-values).
 
+### Local variables
+
+`/message 0` gives slot 0 a local name. `/message PRO_ADDRESSE_LIBRE` selects the first free slot. Declare each name before using it. Each function call starts with an empty set of local names, including recursive calls. `RETOUR` restores the caller's names. Loops and conditions keep the current scope.
+
+`/message` and `@message` are independent names. If both refer to slot 0, writing through either name changes the same data. Naming a slot leaves its allocation unchanged.
+
+Inside a function, `LOCAL /message` reserves the slot until `RETOUR` clears its contents, resets its type to `NULL` and frees it. With `LOCAL @message` the name remains global. With `ALLOUER`, release the slot yourself with `LIBERATION`, even when its name starts with `/`.
+
+```lg-sm
+FONCTION saluer
+    /message PRO_ADDRESSE_LIBRE
+    LOCAL /message
+    TYPE /message TEXT
+    METTRE /message <fonction>
+    AFFICHER /message
+RETOUR
+
+EXECUTION
+TAILLE_MEMOIRE 2
+/message PRO_ADDRESSE_LIBRE
+ALLOUER /message
+TYPE /message TEXT
+METTRE /message <principal>
+EXECUTER saluer
+AFFICHER /message
+LIBERATION /message
+```
+
+The program prints `fonction` and then `principal`. The main program reserves slot 0, so `saluer` uses slot 1. After `RETOUR`, `/message` refers to slot 0 again.
+
 ## 3.3 Automatic address allocation
 
 LG-SM provides `PRO_ADDRESSE_LIBRE` to retrieve a free memory address.
@@ -219,6 +249,7 @@ The following instructions manage slot allocation.
 | Instruction | Description |
 |---|---|
 | `ALLOUER` | Marks an address as occupied. |
+| `LOCAL` | Reserves the slot for the current function call. `RETOUR` frees and resets it. |
 | `LIBERER` | Marks an address as available and keeps its type and value. |
 | `LIBERATION` | Frees the slot, sets its type to `NULL` and clears its value. |
 
@@ -1232,13 +1263,15 @@ See [Immediate values](#immediate-values) for the input positions that accept `#
 
 | Instruction | Arguments | Description |
 |---|---|---|
-| `@name` | Address | Declares an address constant. |
+| `@name` | Address or `PRO_ADDRESSE_LIBRE` | Declares a global address name. |
+| `/name` | Address or `PRO_ADDRESSE_LIBRE` | Declares a local address name in the current call or main program. |
 | `TAILLE_MEMOIRE` | Size | Initializes the memory tape. |
 | `TYPE` | Address, Type | Sets the slot type. `TYPE @address NULL` resets it while preserving the bytes and allocation status. |
 | `OBTENIR_TYPE` | Source, Destination | Writes the source type code (0–5) into an `ENTIER` slot. |
 | `METTRE` | Address, Value | Assigns a value. |
 | `CONVERTIRE` | Address, Type | Converts a value. |
 | `ALLOUER` | Address | Marks memory as occupied. |
+| `LOCAL` | Address | Reserves the slot until the function returns. |
 | `LIBERER` | Address | Marks memory as free. |
 | `LIBERATION` | Address | Frees the slot, resets its type to `NULL` and clears its stored bytes. |
 | `EFFACER` | Address | Clears the stored bytes and preserves the type and allocation status. |
@@ -1329,7 +1362,10 @@ Some important runtime functions:
 |---|---|
 | `RT_Make_Mem()` | Initializes memory. |
 | `RT_MAKE_ADDRESS(index)` | Wraps a numeric address as an `RT_ARGUMENT`. |
-| `RT_GET_CONST(name)` | Resolves a named address as an `RT_ARGUMENT`. |
+| `RT_GET_CONST(name)` | Resolves a global address as an `RT_ARGUMENT`. |
+| `RT_Const_scope_maker(name, value)` | Binds a local name to an address in the current scope. |
+| `RT_Get_scope_const(name)` | Resolves a local address as an `RT_ARGUMENT`. |
+| `RT_ENTRER_SCOPE()` / `RT_RETOUR()` | Save and restore local names and release slots reserved with `LOCAL` on return. |
 | `RT_MAKE_IMMEDIATE(typeCode, bytes)` | Creates a read-only `RT_ARGUMENT` with a type and value. |
 | `RT_Set_value()` | Writes bytes into memory. |
 | `RT_Get_value()` | Reads bytes from memory. |
@@ -1370,6 +1406,7 @@ LG-SM is under active development.
 - [x] Go code generation
 - [x] Runtime implementation
 - [x] Address-based memory
+- [x] Local address names (`/name`) and automatic slot cleanup (`LOCAL`)
 - [x] Immediate values (`#`) for integers, text, characters and booleans
 - [x] Integer type
 - [x] Character type
