@@ -12,9 +12,9 @@ Ce [programme LG-FR](lg-FR%20compiler/first.lfr) assemble trois morceaux de text
 LG-FR (.lfr) ──► LG-SM (.sm) ──► Go (.go) ──► Exécutable
 ```
 
-**État du projet** — Le compilateur LG-FR gère les variables typées, les expressions arithmétiques entières, la concaténation de textes et l’affichage. LG-SM propose aussi les conditions, les boucles, les fonctions, les piles, les listes et les entrées-sorties. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
+**État du projet** — Le compilateur LG-FR gère les variables typées, les expressions arithmétiques entières, la concaténation de textes et l’affichage. LG-SM propose aussi les conditions, les boucles, les fonctions avec variables locales, les piles, les listes et les entrées-sorties. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
 
-[Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Comparatif](#interpréteur-ou-compilateur) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
+[Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Variables locales](#variables-locales) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Comparatif](#interpréteur-ou-compilateur) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
 
 ## Premiers pas
 
@@ -201,7 +201,56 @@ Le langage intermédiaire s’utilise aussi seul. Un fichier `.sm` contient gén
 - `@total PRO_ADDRESSE_LIBRE` associe un nom à la première case libre. `ALLOUER @total` réserve ensuite cette case.
 - `TYPE @total ENTIER` définit son type. `CONVERTIRE @total TEXT` convertit la valeur en texte dans la même case.
 - `EFFACER` vide une case. `LIBERER` la rend disponible. `LIBERATION` la libère, efface sa valeur et remet son type à `NULL`.
-- Dans une fonction, déclare `/total PRO_ADDRESSE_LIBRE` puis réserve la case avec `LOCAL /total`. `RETOUR` la libère et rétablit les noms locaux de l’appelant. Voir [l’exemple complet](lg-SM%20compiler/doc.md#local-variables).
+
+### Variables locales
+
+En LG-SM, une fonction peut utiliser le même nom `/message` que le programme principal. Chaque appel possède ses propres noms locaux, y compris lorsqu’une fonction s’appelle elle-même. À la fin de l’appel, `RETOUR` rétablit les noms de l’appelant. Les blocs `SI` et `REPETER` conservent la portée courante.
+
+**Le préfixe détermine la portée du nom. L’instruction de réservation détermine quand la case sera libérée.**
+
+| Déclaration | Réservation | Effet |
+|---|---|---|
+| `/message PRO_ADDRESSE_LIBRE` | `LOCAL /message` | Le nom est propre à l’appel. `RETOUR` vide la case, remet son type à `NULL` et la libère. |
+| `/message PRO_ADDRESSE_LIBRE` | `ALLOUER /message` | Le nom reste local. Utiliser `LIBERATION /message` pour vider et libérer la case, notamment dans le programme principal. |
+| `@message PRO_ADDRESSE_LIBRE` | `LOCAL @message` | Le nom reste global, même après la libération de la case par `RETOUR`. |
+
+Une déclaration comme `/message 0` donne un nom à une adresse fixe. Si deux noms désignent la case 0, ils partagent la même valeur. Pour isoler les valeurs, chercher une case libre et la réserver aussitôt.
+
+#### Un même nom dans le programme principal et dans une fonction
+
+Enregistrer cet exemple dans `lg-SM compiler/out/portee.sm`, puis lancer les commandes depuis la racine du dépôt.
+
+```text
+FONCTION saluer
+    /message PRO_ADDRESSE_LIBRE
+    LOCAL /message
+    TYPE /message TEXT
+    METTRE /message <fonction>
+    AFFICHER /message
+RETOUR
+
+EXECUTION
+TAILLE_MEMOIRE 2
+/message PRO_ADDRESSE_LIBRE
+ALLOUER /message
+TYPE /message TEXT
+METTRE /message <principal>
+EXECUTER saluer
+AFFICHER /message
+LIBERATION /message
+```
+
+```sh
+go -C "lg-SM compiler" run . --filename out/portee.sm --output out/portee.go
+go run "lg-SM compiler/out/portee.go"
+```
+
+```text
+fonction
+principal
+```
+
+Le programme principal réserve la case 0. Quand `saluer` démarre, la première case libre est donc la case 1. Après `RETOUR`, la case 1 est libre et `AFFICHER /message` relit la case 0. La [référence LG-SM](lg-SM%20compiler/doc.md#local-variables) détaille la gestion des noms locaux.
 
 ### Exemple avec boucle et fonction importée
 
@@ -254,6 +303,7 @@ Le [préprocesseur](lg-SM%20compiler/parser/prepare.go) lit les lignes commença
 
 | Fichier | À observer |
 |---|---|
+| [local.sm](lg-SM%20compiler/LG-SM_program/local.sm) | Déclaration de `/adresse` dans le programme principal, réservation avec `ALLOUER` et affichage de `hello world`. |
 | [library_import_test.sm](lg-SM%20compiler/LG-SM_program/library_import_test.sm) | Passage de l’entier 10 à une fonction importée. |
 | [test_fonc.sm](lg-SM%20compiler/LG-SM_program/test_fonc.sm) | Déclaration avec `FONCTION`, appel avec `EXECUTER` et retour. |
 | [test.sm](lg-SM%20compiler/LG-SM_program/test.sm) | Saisie de deux nombres et calcul d’une puissance par multiplications successives. Utiliser un exposant positif. |
@@ -403,6 +453,7 @@ Saisir `2`, puis `3`, en validant chaque nombre avec Entrée. Le programme affic
 |---|---|
 | Go ne trouve pas de `go.mod` | Le dépôt contient deux modules. Utiliser `go -C "lg-FR compiler"` ou `go -C "lg-SM compiler"` suivi de la commande Go. |
 | `runtime/runtime.Cgo` ou un fichier importé est introuvable | Vérifier le dossier de lancement du compilateur LG-SM et le chemin de l’import sans extension. |
+| Une variable locale contient une valeur inattendue | Vérifier la casse, le préfixe et l’ordre des lignes. Déclarer `/nom` dans la [portée courante](#variables-locales) avant de l’utiliser. `LOCAL /nom` réserve la case associée à un nom déjà déclaré. |
 | Le programme LG-FR ne produit aucune sortie visible | Utiliser `AFFICHER` et exécuter le fichier Go généré comme dans les [premiers pas](#premiers-pas). |
 | Go signale `main redeclared` ou des symboles `RT_` redéclarés | Le dossier `out` peut contenir plusieurs programmes avec leur propre runtime. Indiquer uniquement les fichiers du programme voulu à `go run` ou `go build`. |
 | Go signale `undefined: INCREMENT` | Inclure le fichier qui définit la fonction dans la même commande Go que le programme généré. Voir [Appels Go](#appels-go). |
