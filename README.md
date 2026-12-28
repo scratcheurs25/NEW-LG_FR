@@ -6,13 +6,13 @@
 AFFICHER <hello, > + (<world> + <!>).
 ```
 
-Ce [programme LG-FR](lg-FR%20compiler/first.lfr) assemble trois morceaux de texte et affiche `hello, world!`. Il fonctionne aussi avec l’ancien interpréteur Python.
+Cet exemple assemble trois morceaux de texte et affiche `hello, world!`. Pour essayer un programme interactif, lancer [la calculatrice `first.lfr`](#aller-du-lg-fr-au-résultat).
 
 ```text
 LG-FR (.lfr) ──► LG-SM (.sm) ──► Go (.go) ──► Exécutable
 ```
 
-**État du projet** — Le compilateur LG-FR gère les variables typées, les expressions arithmétiques entières, la concaténation de textes et l’affichage. LG-SM propose aussi les conditions, les boucles, les fonctions avec variables locales, les piles, les listes et les entrées-sorties. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
+**État du projet** — Le compilateur LG-FR gère les variables typées, les calculs entiers, la concaténation, la saisie au clavier, les conversions et l’affichage avec ou sans saut de ligne. LG-SM propose aussi les conditions, les boucles, les fonctions avec variables locales, les piles, les listes et les fichiers. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
 
 [Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Variables locales](#variables-locales) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Comparatif](#interpréteur-ou-compilateur) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
 
@@ -56,6 +56,8 @@ Sous Windows, [pipeline.bat](pipeline.bat) compile et lance un fichier `.lfr` en
 .\pipeline.bat "lg-FR compiler\first.lfr"
 ```
 
+Saisir `5` et `7` en validant chaque nombre avec **Entrée**. La calculatrice affiche `12`. Elle lit deux lignes, les convertit en entiers, additionne les valeurs et convertit le résultat en texte. Voir [Saisie et affichage](#saisie-et-affichage) pour le détail des instructions.
+
 Le script accepte un chemin relatif ou absolu. Il utilise les sources actuelles des deux compilateurs et laisse le terminal disponible pour `ENTRER`. Les fichiers `.sm`, `.go` et `.exe` temporaires sont supprimés à la fin de l’exécution.
 
 Pour conserver les fichiers intermédiaires ou exécuter le programme sur un autre système, lancer les trois étapes séparément.
@@ -91,6 +93,38 @@ Le programme affiche `17`. La troisième ligne lit la valeur de `total` avant de
 | `METTRE total à 42.` | Affecte une valeur à cette case. |
 | `METTRE total à -(5 * 2).` | Calcule une expression, puis affecte le résultat. |
 
+### Saisie et affichage
+
+`IMPRIMER` laisse le curseur à la suite du message. `ENTRER` lit une ligne de texte, espaces compris. `AFFICHER` termine la ligne après avoir écrit le résultat.
+
+```text
+IMPRIMER <Ton nom ? >.
+VARIABLE nom TYPE TEXT.
+METTRE nom à ENTRER.
+AFFICHER <Bonjour > + nom.
+```
+
+Avec la saisie `Alice Dupont`, le programme affiche `Bonjour Alice Dupont`.
+
+Pour additionner deux nombres, convertir chaque saisie avec `COMME ENTIER`. L’opérateur `+` additionne alors les deux entiers. Après conversion du résultat avec `COMME TEXT`, `+` permet de l’ajouter au message.
+
+```text
+VARIABLE a TYPE ENTIER.
+VARIABLE b TYPE ENTIER.
+IMPRIMER <Premier nombre ? >.
+METTRE a à ENTRER COMME ENTIER.
+IMPRIMER <Second nombre ? >.
+METTRE b à ENTRER COMME ENTIER.
+METTRE a à a + b.
+AFFICHER <Somme > + a COMME TEXT.
+```
+
+```text
+Premier nombre ? 5
+Second nombre ? 7
+Somme 12
+```
+
 ### Calculs et priorités
 
 ```text
@@ -118,7 +152,8 @@ Les parenthèses regroupent les calculs. Le signe unaire `-` est prioritaire sur
 
 ### Limites actuelles
 
-- La saisie, les conditions, les boucles et les fonctions restent disponibles directement en LG-SM ou dans l’ancien interpréteur LG-FR.
+- Pour grouper des variables dans une expression, laisser des espaces à l’intérieur des parenthèses. Par exemple, écrire `( a + b )`. La forme `(a + b)` peut provoquer une erreur de parenthèse.
+- Les conditions, les boucles et les fonctions restent disponibles directement en LG-SM ou dans l’ancien interpréteur LG-FR.
 - Le compilateur LG-FR génère actuellement une mémoire de **1 024 cases**. Certaines erreurs de syntaxe interrompent la compilation avec un `panic` Go.
 
 ## Compilation détaillée
@@ -369,7 +404,9 @@ Sous Linux ou macOS, utiliser `-o lg-fr` et `-o lg-sm`. Les scripts `.bat` sont 
 | `--package` | LG-SM | Choisit le nom du paquet Go. La valeur par défaut est `main`. |
 | `--NoRuntime` | LG-SM | Omet le runtime du résultat. Le compilateur lit quand même `runtime/runtime.Cgo` au démarrage et force actuellement le paquet `main` dans ce mode. |
 
-### Script Windows
+### Scripts Windows
+
+Pour un fichier `.lfr`, utiliser [pipeline.bat](pipeline.bat) comme dans [les premiers pas](#aller-du-lg-fr-au-résultat). Pour un fichier `.sm`, utiliser [compile.bat](lg-SM%20compiler/compile.bat).
 
 Depuis PowerShell à la racine du dépôt, ces commandes utilisent le `lg-sm.exe` présent dans le dossier du compilateur.
 
@@ -412,15 +449,15 @@ Les deux versions lisent des fichiers `.lfr`. Pour choisir laquelle utiliser, le
 | Exécution | [Python](old%20lg-fr%20interpreter/main.py) lit et exécute les instructions du fichier. | [LG-FR](lg-FR%20compiler/LG-FR.go) produit du LG-SM, puis LG-SM produit du Go. |
 | Prérequis | Python 3.10 ou supérieur à chaque lancement. | Go 1.25.5 ou supérieur pour construire le programme. L’exécutable obtenu fonctionne sans Go ni Python. |
 | Analyse du code | Découpage aux points et évaluation des expressions à la demande. | Découpage en tokens, construction d’un arbre syntaxique (AST), puis génération de code. |
-| Texte et affichage | `AFFICHER` ajoute un saut de ligne. `IMPRIMER` garde le curseur sur la même ligne. | `AFFICHER` et la concaténation de textes avec `+` sont disponibles. |
-| Saisie au clavier | `ENTRER` lit une ligne. `ENTRER COMME ENTIER` la convertit en entier. | La saisie se fait pour le moment en LG-SM. |
+| Texte et affichage | `AFFICHER` ajoute un saut de ligne. `IMPRIMER` garde le curseur sur la même ligne. | `AFFICHER` et `IMPRIMER` ont le même comportement. `+` assemble deux textes. |
+| Saisie au clavier | `ENTRER` lit une ligne. `ENTRER COMME ENTIER` la convertit en entier. | [`ENTRER` et `COMME ENTIER`](#saisie-et-affichage) permettent de lire du texte ou un entier. |
 | Variables | `VARIABLE` et `METTRE` permettent de déclarer, lire et modifier une valeur. | `VARIABLE` réserve une case typée. `METTRE` peut [réutiliser la valeur de la variable](#déclarer-et-modifier-une-variable) dans le calcul. |
 | Division | `17 / 5` donne `3.4`. | La division entière `17 / 5` donne `3`. |
 | Conditions et boucles | `SI … ALORS`, `SINON`, `REPETER`, `STOP` et `FIN`. | Disponibles en LG-SM. |
 | Fonctions | `FONCTION` et `EXECUTER` avec passage d’arguments. | Disponibles en LG-SM. |
-| Exemple à essayer | [puissance.lfr](old%20lg-fr%20interpreter/puissance.lfr) pour la saisie et les boucles. | [first.lfr](lg-FR%20compiler/first.lfr) pour suivre la compilation jusqu’au Go. |
+| Exemple à essayer | [puissance.lfr](old%20lg-fr%20interpreter/puissance.lfr) pour la saisie et les boucles. | [first.lfr](lg-FR%20compiler/first.lfr) pour additionner deux nombres saisis au clavier. |
 
-**Deux essais pour comparer les résultats.** Les deux versions affichent `hello, world!` avec `first.lfr`. Avec `AFFICHER (17 / 5) COMME TEXT.`, elles affichent respectivement `3.4` et `3`. La différence vient de la division, qui a lieu avant la conversion en texte.
+Avec `AFFICHER (17 / 5) COMME TEXT.`, l’interpréteur affiche `3.4` et le compilateur affiche `3`. La différence vient de la division, qui a lieu avant la conversion en texte.
 
 ### Essayer un programme interactif
 
@@ -460,6 +497,7 @@ Saisir `2`, puis `3`, en validant chaque nombre avec Entrée. Le programme affic
 | Symptôme | Vérification |
 |---|---|
 | Go ne trouve pas de `go.mod` | Le dépôt contient deux modules. Utiliser `go -C "lg-FR compiler"` ou `go -C "lg-SM compiler"` suivi de la commande Go. |
+| `ENTRER COMME ENTIER` interrompt le programme | Saisir un entier par ligne, sans espaces ni décimales. Une saisie vide ou non numérique provoque une erreur de conversion. |
 | `runtime/runtime.Cgo` ou un fichier importé est introuvable | Vérifier le dossier de lancement du compilateur LG-SM et le chemin de l’import sans extension. |
 | Une variable locale contient une valeur inattendue | Vérifier la casse, le préfixe et l’ordre des lignes. Déclarer `/nom` dans la [portée courante](#variables-locales) avant de l’utiliser. `LOCAL /nom` réserve la case associée à un nom déjà déclaré. |
 | Le programme LG-FR ne produit aucune sortie visible | Utiliser `AFFICHER` et exécuter le fichier Go généré comme dans les [premiers pas](#premiers-pas). |
