@@ -1,5 +1,11 @@
-VARIABLE nombre TYPE ENTIER.
-METTRE nombre à 25.
-IMPRIMER <nombre est > + nombre COMME TEXT + < >.
-METTRE nombre à nombre * 2.
-AFFICHER <et son double est > + nombre COMME TEXT.
+AFFICHER <Machine à addition>.
+VARIABLE a TYPE ENTIER.
+VARIABLE b TYPE ENTIER.
+IMPRIMER <Première valeur:>.
+METTRE a à ENTRER COMME ENTIER.
+IMPRIMER <deuzieme valeur:>.
+METTRE b à ENTRER COMME ENTIER.
+
+METTRE a à a + b.
+AFFICHER <le resulta du calcul est > + a COMME TEXT.
+

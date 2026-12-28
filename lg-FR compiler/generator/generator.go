@@ -5,6 +5,7 @@ import (
 	"lgfr/parser"
 	"lgfr/tokenizer"
 	"strconv"
+	"strings"
 )
 
 type Usage struct{
@@ -150,8 +151,8 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 			panic("un COMME dois avoir deux enfant dans l'AST")
 		}
 		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
-		CODE = CODE + "TYPE "+expresionName+" ENTIER\n"
 		code , usageA , after := exprToCode(expr.Child_Node[0])
+		CODE += "TYPE " + expresionName + " " + typeLabels[usageA.Type] + "\n"
 		CODE = CODE + code
 		AFTER = AFTER + after
 		code , usageB , after := exprToCode(expr.Child_Node[1])
@@ -177,9 +178,12 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 	}
 	if expr.TOKEN.Type == tokenizer.TOKEN_STRING{
 		value , ok := expr.TOKEN.Value.(string)
+
 		if !ok{
 			panic("valeur de TOKEN STRING pas text")
 		}
+
+		value = strings.ReplaceAll(value, "\n", `\n`)
 		return "" , Usage{
 				usage :"#<"+value+">" ,
 				Type: tokenizer.TYPE_TEXT,
@@ -202,6 +206,20 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 		return "" , Usage{
 				usage :typeLabels[value] ,
 		 	Type: value,}, ""
+	}
+	if expr.TOKEN.Type == tokenizer.TOKEN_ENTRER {
+		expresionName := "@"+ strconv.Itoa(current_expresion_number)
+		current_expresion_number++
+
+		CODE = expresionName + " PRO_ADDRESSE_LIBRE\n" + "ALLOUER "+expresionName+"\n"
+		CODE = CODE + "TYPE "+expresionName+" TEXT\n"
+		CODE = CODE + "ENTRER "+expresionName+"\n"
+		AFTER = AFTER + "LIBERATION "+expresionName+"\n"
+
+
+		return CODE , Usage{
+				usage :expresionName ,
+		 	Type: tokenizer.TYPE_TEXT,}, AFTER
 	}
 
 	return "",Usage{},""

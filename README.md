@@ -50,7 +50,15 @@ Pour conserver un exécutable, lancer `go build -o bonjour.exe "lg-SM compiler/o
 
 ### Aller du LG-FR au résultat
 
-Pour exécuter [first.lfr](lg-FR%20compiler/first.lfr) avec le nouveau compilateur, lancer les trois étapes depuis la racine du dépôt.
+Sous Windows, [pipeline.bat](pipeline.bat) compile et lance un fichier `.lfr` en une seule commande. Depuis la racine du dépôt, essayer [first.lfr](lg-FR%20compiler/first.lfr) dans PowerShell.
+
+```powershell
+.\pipeline.bat "lg-FR compiler\first.lfr"
+```
+
+Le script accepte un chemin relatif ou absolu. Il utilise les sources actuelles des deux compilateurs et laisse le terminal disponible pour `ENTRER`. Les fichiers `.sm`, `.go` et `.exe` temporaires sont supprimés à la fin de l’exécution.
+
+Pour conserver les fichiers intermédiaires ou exécuter le programme sur un autre système, lancer les trois étapes séparément.
 
 ```sh
 go -C "lg-FR compiler" run . --filename first.lfr --output "../lg-SM compiler/out/first.sm"
@@ -58,7 +66,7 @@ go -C "lg-SM compiler" run . --filename out/first.sm --output out/first.go
 go run "lg-SM compiler/out/first.go"
 ```
 
-La dernière commande affiche **`hello, world!`**. Dans `lg-SM compiler/out/first.sm`, on retrouve les deux concaténations sous forme d’instructions `FUSIONER`, puis l’instruction `AFFICHER`.
+La dernière commande exécute le programme. Ouvrir `lg-SM compiler/out/first.sm` pour examiner les instructions produites par le compilateur LG-FR.
 
 ## LG-FR
 

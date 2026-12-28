@@ -42,6 +42,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		tokenizer.TOKEN_IDENTIFIANT,
 		tokenizer.TOKEN_COMME,
 		tokenizer.TOKEN_type,
+		tokenizer.TOKEN_ENTRER,
 	}
 
 	var PARENTISES_STACK []int
@@ -75,7 +76,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		if len(PARENTISES_STACK) != 0{continue}
 		if token.Type == tokenizer.TOKEN_NOMBRE{
 			if !isSymbol{
-				return NODE{} , errors.New("un nombre ne peut pas suivre un autre nombre ou string ou identifiant ou type") , false
+				return NODE{} , errors.New("un nombre ne peut pas suivre une autre valeur non operateur") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -87,7 +88,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 
 		if token.Type == tokenizer.TOKEN_STRING{
 			if !isSymbol{
-				return NODE{} , errors.New("un string ne peut pas suivre un autre string ou nombre ou identifiant ou type") , false
+				return NODE{} , errors.New("un string ne peut pas suivre une autre valeur non operateur") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -98,7 +99,18 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		}
 		if token.Type == tokenizer.TOKEN_IDENTIFIANT{
 			if !isSymbol{
-				return NODE{} , errors.New("un identifiant ne peut pas suivre un autre string ou nombre ou identifiant ou type") , false
+				return NODE{} , errors.New("un identifiant ne peut pas suivre une autre valeur non operateur") , false
+			}
+			isSymbol = false
+			node := NODE{
+				TOKEN: token,
+				Child_Node: nil,
+			}
+			NodeChild = append(NodeChild, node)
+		}
+		if token.Type == tokenizer.TOKEN_ENTRER{
+			if !isSymbol{
+				return NODE{} , errors.New("une entrer ne peut pas suivre une autre valeur non operateur") , false
 			}
 			isSymbol = false
 			node := NODE{
@@ -429,6 +441,7 @@ var tokenLabels = map[int]string{
 	tokenizer.TOKEN_STRING : "TEXT",
 	tokenizer.TOKEN_COMME : "COMME",
 	tokenizer.TOKEN_IMPRIMER : "IMPRIMER",
+	tokenizer.TOKEN_ENTRER : "ENTRER",
 }
 
 var typeLabels = map[int]string{
