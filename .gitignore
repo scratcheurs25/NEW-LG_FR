@@ -1,0 +1,12 @@
+# Sorties Go de LG-SM dans le dossier de compilation.
+/lg-SM compiler/out/**/*.go
+
+# Fonctions Go écrites à la main pour GOFUNC et l’exemple du README.
+!/lg-SM compiler/out/libs.go
+!/lg-SM compiler/out/increment.go
+
+# Sorties produites avec --output en dehors de out/.
+/lg-SM compiler/main.go
+/lg-SM compiler/imports.go
+/lg-SM compiler/increment.go
+/lg-SM compiler/generator/test_generator.go

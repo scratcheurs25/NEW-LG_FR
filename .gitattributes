@@ -2,3 +2,6 @@
 * text=auto
 *.sm linguist-language=Assembly
 *.lfr linguist-language=LFE
+
+# Version générée de generator.sm nécessaire à la compilation depuis un clone.
+"lg-SM compiler/generator/generator.go" linguist-generated=true
