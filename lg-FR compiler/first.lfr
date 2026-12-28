@@ -1,1 +1,5 @@
-AFFICHER <hello, > + (<world> + <!>).
+VARIABLE nombre TYPE ENTIER.
+METTRE nombre à 25.
+IMPRIMER <nombre est > + nombre COMME TEXT + < >.
+METTRE nombre à nombre * 2.
+AFFICHER <et son double est > + nombre COMME TEXT.

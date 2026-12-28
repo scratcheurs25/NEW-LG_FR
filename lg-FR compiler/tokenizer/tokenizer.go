@@ -31,6 +31,7 @@ const(
 	TOKEN_STRING = 15
 	TOKEN_AFFICHER = 16
 	TOKEN_COMME = 17
+	TOKEN_IMPRIMER = 18
 
 	TYPE_NULL int = 0
 	TYPE_ENTIER int = 1
@@ -259,6 +260,12 @@ func TOKENIZE(TEXT string) []TOKEN {
 						Type : TOKEN_COMME,
 						Value: nil,
 					})
+				case "IMPRIMER":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type : TOKEN_IMPRIMER,
+						Value: nil,
+					})
 				default :
 					TOKENS = append(TOKENS, custom_value(i))
 			}
@@ -289,6 +296,7 @@ func DebugTokens(tokens []TOKEN) {
 		TOKEN_AFFICHER : "TOKEN_AFFICHER",
 		TOKEN_COMME : "TOKEN_COMME",
 		TOKEN_STRING : "TOKEN_STRING",
+		TOKEN_IMPRIMER : "TOKEN_IMPRIMER",
 	}
 
 	for _, token := range tokens {

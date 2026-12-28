@@ -263,6 +263,11 @@ func makeNodeInstruction(node parser.NODE)string{
 			fmt.Println(CODE + after)
 			CODE = CODE + "AFFICHER "+usage.usage+"\n"+ after
 			return CODE
+		case tokenizer.TOKEN_IMPRIMER:
+			CODE , usage , after := exprToCode(node.Child_Node[0])
+			fmt.Println(CODE + after)
+			CODE = CODE + "IMPRIMER "+usage.usage+"\n"+ after
+			return CODE
 	}
 
 	return "//unsuported instruction"

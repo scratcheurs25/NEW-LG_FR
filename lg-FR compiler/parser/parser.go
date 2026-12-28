@@ -286,6 +286,21 @@ func AFFICHER(tokens []tokenizer.TOKEN) NODE{
 	return node
 }
 
+func IMPRIMER(tokens []tokenizer.TOKEN) NODE{
+
+	expression , err , _ := make_Expr_node(tokens[1:len(tokens)-1])
+
+	if err != nil{
+		panic(err)
+	}
+	node := NODE{
+		TOKEN : tokens[0],
+		Child_Node : []NODE{
+			expression,
+		},
+	}
+	return node
+}
 
 
 func METTRE(tokens []tokenizer.TOKEN) NODE{
@@ -337,6 +352,8 @@ func ParseINSTUCTION(tokens []tokenizer.TOKEN) NODE{
 			return METTRE(tokens)
 		case tokenizer.TOKEN_AFFICHER:
 			return AFFICHER(tokens)
+		case tokenizer.TOKEN_IMPRIMER:
+			return IMPRIMER(tokens)
 
 	}
 	return NODE{}
@@ -411,6 +428,7 @@ var tokenLabels = map[int]string{
 	tokenizer.TOKEN_AFFICHER : "AFFICHER",
 	tokenizer.TOKEN_STRING : "TEXT",
 	tokenizer.TOKEN_COMME : "COMME",
+	tokenizer.TOKEN_IMPRIMER : "IMPRIMER",
 }
 
 var typeLabels = map[int]string{
