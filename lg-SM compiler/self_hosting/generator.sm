@@ -4,25 +4,25 @@ IMPORT self_hosting/libs/QUOTE
 
 FONCTION VERIFIER // (@var , ENTIER)
 
-@VERIF_TYPE PRO_ADDRESSE_LIBRE
-LOCAL @VERIF_TYPE
-@VERIF_CIBLE PRO_ADDRESSE_LIBRE
-LOCAL @VERIF_CIBLE
+/TYPE PRO_ADDRESSE_LIBRE
+LOCAL /TYPE
+/CIBLE PRO_ADDRESSE_LIBRE
+LOCAL /CIBLE
 
-@TYPE PRO_ADDRESSE_LIBRE
-LOCAL @TYPE
-TYPE @TYPE ENTIER
+/CIBLE_TYPE PRO_ADDRESSE_LIBRE
+LOCAL /CIBLE_TYPE
+TYPE /CIBLE_TYPE ENTIER
 
-@VERIFIER_Verificateur PRO_ADDRESSE_LIBRE
-LOCAL @VERIFIER_Verificateur
-TYPE @VERIFIER_Verificateur BOOLEEN
+/verificateur PRO_ADDRESSE_LIBRE
+LOCAL /verificateur
+TYPE /verificateur BOOLEEN
 
-DEPILER_ARGUMENT @VERIF_TYPE // verifier si une variable est un type
-DEPILER_ARGUMENT @VERIF_CIBLE
+DEPILER_ARGUMENT /TYPE // verifier si une variable est un type
+DEPILER_ARGUMENT /CIBLE
 
-OBTENIR_TYPE @VERIF_CIBLE @TYPE
-CONDITION_EGAL @TYPE @VERIF_TYPE @VERIFIER_Verificateur
-SINON @VERIFIER_Verificateur
+OBTENIR_TYPE /CIBLE /CIBLE_TYPE
+CONDITION_EGAL /CIBLE_TYPE /TYPE /verificateur
+SINON /verificateur
     METTRE @TEXT <MAUVAIS TYPE>
     QUITTER @TEXT
 FIN
@@ -30,110 +30,110 @@ RETOUR
 
 FONCTION IMMEDIATE
 
-@Immediate_argument_type PRO_ADDRESSE_LIBRE
-LOCAL @Immediate_argument_type
+/argument_type PRO_ADDRESSE_LIBRE
+LOCAL /argument_type
 
-@Immediate_ARGUMENT_value PRO_ADDRESSE_LIBRE
-LOCAL @Immediate_ARGUMENT_value
+/ARGUMENT_value PRO_ADDRESSE_LIBRE
+LOCAL /ARGUMENT_value
 
-DEPILER_ARGUMENT @Immediate_ARGUMENT_value
-DEPILER_ARGUMENT @Immediate_argument_type
+DEPILER_ARGUMENT /ARGUMENT_value
+DEPILER_ARGUMENT /argument_type
 
-@Immediate_verificateur PRO_ADDRESSE_LIBRE
-LOCAL @Immediate_verificateur
-TYPE @Immediate_verificateur BOOLEEN
+/verificateur PRO_ADDRESSE_LIBRE
+LOCAL /verificateur
+TYPE /verificateur BOOLEEN
 
-@Immediate_TEXT PRO_ADDRESSE_LIBRE
-LOCAL @Immediate_TEXT
-TYPE @Immediate_TEXT TEXT
+/TEXT PRO_ADDRESSE_LIBRE
+LOCAL /TEXT
+TYPE /TEXT TEXT
 EMPILER_ARGUMENT #<RT_Int_to_byte(255)>
 
-@Immediate_FUSION PRO_ADDRESSE_LIBRE
-LOCAL @Immediate_FUSION
-TYPE @Immediate_FUSION TEXT
+/FUSION PRO_ADDRESSE_LIBRE
+LOCAL /FUSION
+TYPE /FUSION TEXT
 
-CONDITION_EGAL @Immediate_argument_type #1 @Immediate_verificateur
-SI @Immediate_verificateur
+CONDITION_EGAL /argument_type #1 /verificateur
+SI /verificateur
 
-    EMPILER_ARGUMENT @Immediate_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #1
     EXECUTER VERIFIER
 
 
-    DEPILER_ARGUMENT @Immediate_TEXT
-    TYPE @Immediate_FUSION ENTIER
-    COPIER @Immediate_ARGUMENT_value @Immediate_FUSION
-    CONVERTIRE @Immediate_FUSION TEXT
-    FUSIONER #<RT_Int_to_byte(int64(> @Immediate_FUSION @Immediate_TEXT
-    FUSIONER @Immediate_TEXT #<))> @Immediate_TEXT
+    DEPILER_ARGUMENT /TEXT
+    TYPE /FUSION ENTIER
+    COPIER /ARGUMENT_value /FUSION
+    CONVERTIRE /FUSION TEXT
+    FUSIONER #<RT_Int_to_byte(int64(> /FUSION /TEXT
+    FUSIONER /TEXT #<))> /TEXT
 
-    EMPILER_ARGUMENT @Immediate_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
-CONDITION_EGAL @Immediate_argument_type #4 @Immediate_verificateur
+CONDITION_EGAL /argument_type #4 /verificateur
 
-SI @Immediate_verificateur
+SI /verificateur
     // valeur text
-    EMPILER_ARGUMENT @Immediate_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #4
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @Immediate_TEXT
-    COPIER @Immediate_ARGUMENT_value @Immediate_FUSION
-    EMPILER_ARGUMENT @Immediate_FUSION
+    DEPILER_ARGUMENT /TEXT
+    COPIER /ARGUMENT_value /FUSION
+    EMPILER_ARGUMENT /FUSION
     EXECUTER QUOTE
-    DEPILER_ARGUMENT @Immediate_FUSION
-    FUSIONER #<RT_String_to_byte(> @Immediate_FUSION @Immediate_TEXT
-    FUSIONER @Immediate_TEXT #<)> @Immediate_TEXT
+    DEPILER_ARGUMENT /FUSION
+    FUSIONER #<RT_String_to_byte(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
 
-    EMPILER_ARGUMENT @Immediate_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
-CONDITION_EGAL @Immediate_argument_type #2 @Immediate_verificateur
+CONDITION_EGAL /argument_type #2 /verificateur
 
-SI @Immediate_verificateur
+SI /verificateur
 
-    EMPILER_ARGUMENT @Immediate_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #2
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @Immediate_TEXT
+    DEPILER_ARGUMENT /TEXT
 
-    TYPE @Immediate_FUSION CARATERE
-    COPIER @Immediate_ARGUMENT_value @Immediate_FUSION
-    TYPE @Immediate_FUSION ENTIER // pour que 'a' sois traduis en 65
-    CONVERTIRE @Immediate_FUSION TEXT
-    FUSIONER #<[]byte{> @Immediate_FUSION @Immediate_TEXT
-    FUSIONER @Immediate_TEXT #<}> @Immediate_TEXT
+    TYPE /FUSION CARATERE
+    COPIER /ARGUMENT_value /FUSION
+    TYPE /FUSION ENTIER // pour que 'a' sois traduis en 65
+    CONVERTIRE /FUSION TEXT
+    FUSIONER #<[]byte{> /FUSION /TEXT
+    FUSIONER /TEXT #<}> /TEXT
 
-    EMPILER_ARGUMENT @Immediate_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
-CONDITION_EGAL @Immediate_argument_type #3 @Immediate_verificateur
+CONDITION_EGAL /argument_type #3 /verificateur
 
-SI @Immediate_verificateur
+SI /verificateur
 
     // valeur booleen
-    EMPILER_ARGUMENT @Immediate_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #3
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @Immediate_TEXT
-    @M_temp PRO_ADDRESSE_LIBRE
-    ALLOUER @M_temp
-    TYPE @M_temp BOOLEEN
-    COPIER @Immediate_ARGUMENT_value @M_temp
+    DEPILER_ARGUMENT /TEXT
+    /M_temp PRO_ADDRESSE_LIBRE
+    ALLOUER /M_temp
+    TYPE /M_temp BOOLEEN
+    COPIER /ARGUMENT_value /M_temp
 
-    SI @M_temp
-        METTRE @Immediate_FUSION <true>
+    SI /M_temp
+        METTRE /FUSION <true>
     AUTREMENT
-        METTRE @Immediate_FUSION <false>
+        METTRE /FUSION <false>
     FIN
-    LIBERATION @M_temp
-    FUSIONER #<RT_Bool_to_byte(> @Immediate_FUSION @Immediate_TEXT
-    FUSIONER @Immediate_TEXT #<)> @Immediate_TEXT
+    LIBERATION /M_temp
+    FUSIONER #<RT_Bool_to_byte(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
 
-    EMPILER_ARGUMENT @Immediate_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
 RETOUR
@@ -142,228 +142,228 @@ RETOUR
 
 FONCTION ADRESS
 
-@ADDRESS_argument_type PRO_ADDRESSE_LIBRE
-LOCAL @ADDRESS_argument_type
+/argument_type PRO_ADDRESSE_LIBRE
+LOCAL /argument_type
 
-@ADDRESS_ARGUMENT_value PRO_ADDRESSE_LIBRE
-LOCAL @ADDRESS_ARGUMENT_value
+/ARGUMENT_value PRO_ADDRESSE_LIBRE
+LOCAL /ARGUMENT_value
 
-DEPILER_ARGUMENT @ADDRESS_ARGUMENT_value
-DEPILER_ARGUMENT @ADDRESS_argument_type
+DEPILER_ARGUMENT /ARGUMENT_value
+DEPILER_ARGUMENT /argument_type
 
 
-@ADDRESS_verification PRO_ADDRESSE_LIBRE
-LOCAL @ADDRESS_verification
-TYPE @ADDRESS_verification BOOLEEN
+/verification PRO_ADDRESSE_LIBRE
+LOCAL /verification
+TYPE /verification BOOLEEN
 
-@ADDRESS_TEXT PRO_ADDRESSE_LIBRE
-LOCAL @ADDRESS_TEXT
-TYPE @ADDRESS_TEXT TEXT
+/TEXT PRO_ADDRESSE_LIBRE
+LOCAL /TEXT
+TYPE /TEXT TEXT
 EMPILER_ARGUMENT #<0>
 
-@ADDRESS_FUSION PRO_ADDRESSE_LIBRE
-LOCAL @ADDRESS_FUSION
-TYPE @ADDRESS_FUSION TEXT
+/FUSION PRO_ADDRESSE_LIBRE
+LOCAL /FUSION
+TYPE /FUSION TEXT
 
 
 // const 7
-CONDITION_EGAL @ADDRESS_argument_type #7 @ADDRESS_verification
-SI @ADDRESS_verification
+CONDITION_EGAL /argument_type #7 /verification
+SI /verification
     // TYPE TEXT
-    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #4
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @ADDRESS_TEXT // suprimer le 0
-    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    DEPILER_ARGUMENT /TEXT // suprimer le 0
+    EMPILER_ARGUMENT /ARGUMENT_value
     EXECUTER QUOTE
-    DEPILER_ARGUMENT @ADDRESS_FUSION
-    FUSIONER #<RT_GET_CONST(> @ADDRESS_FUSION @ADDRESS_TEXT
-    FUSIONER @ADDRESS_TEXT #<)> @ADDRESS_TEXT
-    EMPILER_ARGUMENT @ADDRESS_TEXT
+    DEPILER_ARGUMENT /FUSION
+    FUSIONER #<RT_GET_CONST(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
-CONDITION_EGAL @ADDRESS_argument_type #1 @ADDRESS_verification
-SI @ADDRESS_verification
+CONDITION_EGAL /argument_type #1 /verification
+SI /verification
     // TYPE ENTIER
-    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #1
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @ADDRESS_TEXT // suprimer le 0
-    TYPE @ADDRESS_FUSION ENTIER
-    COPIER @ADDRESS_ARGUMENT_value @ADDRESS_FUSION
-    CONVERTIRE @ADDRESS_FUSION TEXT
-    FUSIONER #<RT_MAKE_ADDRESS(> @ADDRESS_FUSION @ADDRESS_TEXT
-    FUSIONER @ADDRESS_TEXT #<)> @ADDRESS_TEXT
-    EMPILER_ARGUMENT @ADDRESS_TEXT
+    DEPILER_ARGUMENT /TEXT // suprimer le 0
+    TYPE /FUSION ENTIER
+    COPIER /ARGUMENT_value /FUSION
+    CONVERTIRE /FUSION TEXT
+    FUSIONER #<RT_MAKE_ADDRESS(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
-@ADDRESS_IMMEDIATE_TYPE PRO_ADDRESSE_LIBRE
-LOCAL @ADDRESS_IMMEDIATE_TYPE
-TYPE @ADDRESS_IMMEDIATE_TYPE ENTIER
-CONDITION_EGAL @ADDRESS_argument_type #10 @ADDRESS_verification
-SI @ADDRESS_verification
-    DEPILER_ARGUMENT @ADDRESS_TEXT // suprimer le 0
-    OBTENIR_TYPE @ADDRESS_ARGUMENT_value @ADDRESS_IMMEDIATE_TYPE
+/IMMEDIATE_TYPE PRO_ADDRESSE_LIBRE
+LOCAL /IMMEDIATE_TYPE
+TYPE /IMMEDIATE_TYPE ENTIER
+CONDITION_EGAL /argument_type #10 /verification
+SI /verification
+    DEPILER_ARGUMENT /TEXT // suprimer le 0
+    OBTENIR_TYPE /ARGUMENT_value /IMMEDIATE_TYPE
 
-    EMPILER_ARGUMENT @ADDRESS_IMMEDIATE_TYPE
-    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    EMPILER_ARGUMENT /IMMEDIATE_TYPE
+    EMPILER_ARGUMENT /ARGUMENT_value
     EXECUTER IMMEDIATE // IMMEDIATE (type , value)
 
-    CONVERTIRE @ADDRESS_IMMEDIATE_TYPE TEXT
-    FUSIONER #<RT_MAKE_IMMEDIATE(> @ADDRESS_IMMEDIATE_TYPE @ADDRESS_TEXT
-    FUSIONER @ADDRESS_TEXT #<,> @ADDRESS_TEXT
-    DEPILER_ARGUMENT @ADDRESS_FUSION
-    FUSIONER @ADDRESS_TEXT @ADDRESS_FUSION @ADDRESS_TEXT
-    FUSIONER @ADDRESS_TEXT #<)> @ADDRESS_TEXT
+    CONVERTIRE /IMMEDIATE_TYPE TEXT
+    FUSIONER #<RT_MAKE_IMMEDIATE(> /IMMEDIATE_TYPE /TEXT
+    FUSIONER /TEXT #<,> /TEXT
+    DEPILER_ARGUMENT /FUSION
+    FUSIONER /TEXT /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
 
 
-    EMPILER_ARGUMENT @ADDRESS_TEXT
+    EMPILER_ARGUMENT /TEXT
 
 FIN
 
 
-// local 7
-CONDITION_EGAL @ADDRESS_argument_type #11 @ADDRESS_verification
-SI @ADDRESS_verification
+// local 11
+CONDITION_EGAL /argument_type #11 /verification
+SI /verification
     // TYPE TEXT
-    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #4
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @ADDRESS_TEXT // suprimer le 0
-    EMPILER_ARGUMENT @ADDRESS_ARGUMENT_value
+    DEPILER_ARGUMENT /TEXT // suprimer le 0
+    EMPILER_ARGUMENT /ARGUMENT_value
     EXECUTER QUOTE
-    DEPILER_ARGUMENT @ADDRESS_FUSION
-    FUSIONER #<RT_Get_scope_const(> @ADDRESS_FUSION @ADDRESS_TEXT
-    FUSIONER @ADDRESS_TEXT #<)> @ADDRESS_TEXT
-    EMPILER_ARGUMENT @ADDRESS_TEXT
+    DEPILER_ARGUMENT /FUSION
+    FUSIONER #<RT_Get_scope_const(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
 RETOUR
 
 FONCTION Mettre_second
 
-@Mettre_second_argument_type PRO_ADDRESSE_LIBRE
-LOCAL @Mettre_second_argument_type
+/argument_type PRO_ADDRESSE_LIBRE
+LOCAL /argument_type
 
-@Mettre_second_ARGUMENT_value PRO_ADDRESSE_LIBRE
-LOCAL @Mettre_second_ARGUMENT_value
+/ARGUMENT_value PRO_ADDRESSE_LIBRE
+LOCAL /ARGUMENT_value
 
-DEPILER_ARGUMENT @Mettre_second_ARGUMENT_value
-DEPILER_ARGUMENT @Mettre_second_argument_type
+DEPILER_ARGUMENT /ARGUMENT_value
+DEPILER_ARGUMENT /argument_type
 
-@Mettre_second_verificateur PRO_ADDRESSE_LIBRE
-LOCAL @Mettre_second_verificateur
-TYPE @Mettre_second_verificateur BOOLEEN
+/verificateur PRO_ADDRESSE_LIBRE
+LOCAL /verificateur
+TYPE /verificateur BOOLEEN
 
 
-@Mettre_second_TEXT PRO_ADDRESSE_LIBRE
-LOCAL @Mettre_second_TEXT
-TYPE @Mettre_second_TEXT TEXT
+/TEXT PRO_ADDRESSE_LIBRE
+LOCAL /TEXT
+TYPE /TEXT TEXT
 EMPILER_ARGUMENT #<RT_Int_to_byte(255)>
 
-@Mettre_second_FUSION PRO_ADDRESSE_LIBRE
-LOCAL @Mettre_second_FUSION
-TYPE @Mettre_second_FUSION TEXT
+/FUSION PRO_ADDRESSE_LIBRE
+LOCAL /FUSION
+TYPE /FUSION TEXT
 
 //entier
-CONDITION_EGAL @Mettre_second_argument_type #5 @Mettre_second_verificateur
-SI @Mettre_second_verificateur
-    EMPILER_ARGUMENT @Mettre_second_ARGUMENT_value
+CONDITION_EGAL /argument_type #5 /verificateur
+SI /verificateur
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #1 //entier
     EXECUTER VERIFIER
 
 
-    DEPILER_ARGUMENT @Mettre_second_TEXT
-    TYPE @Mettre_second_FUSION ENTIER
-    COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
-    CONVERTIRE @Mettre_second_FUSION TEXT
-    FUSIONER #<RT_Int_to_byte(int64(> @Mettre_second_FUSION @Mettre_second_TEXT
-    FUSIONER @Mettre_second_TEXT #<))> @Mettre_second_TEXT
+    DEPILER_ARGUMENT /TEXT
+    TYPE /FUSION ENTIER
+    COPIER /ARGUMENT_value /FUSION
+    CONVERTIRE /FUSION TEXT
+    FUSIONER #<RT_Int_to_byte(int64(> /FUSION /TEXT
+    FUSIONER /TEXT #<))> /TEXT
 
-    EMPILER_ARGUMENT @Mettre_second_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
 //text
-CONDITION_EGAL @Mettre_second_argument_type #6 @Mettre_second_verificateur
+CONDITION_EGAL /argument_type #6 /verificateur
 
-SI @Mettre_second_verificateur
+SI /verificateur
 
-    EMPILER_ARGUMENT @Mettre_second_ARGUMENT_value
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #4 // text
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @Mettre_second_TEXT
-    COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
-    EMPILER_ARGUMENT @Mettre_second_FUSION
+    DEPILER_ARGUMENT /TEXT
+    COPIER /ARGUMENT_value /FUSION
+    EMPILER_ARGUMENT /FUSION
     EXECUTER QUOTE
-    DEPILER_ARGUMENT @Mettre_second_FUSION
-    FUSIONER #<RT_String_to_byte(> @Mettre_second_FUSION @Mettre_second_TEXT
-    FUSIONER @Mettre_second_TEXT #<)> @Mettre_second_TEXT
+    DEPILER_ARGUMENT /FUSION
+    FUSIONER #<RT_String_to_byte(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
 
-    EMPILER_ARGUMENT @Mettre_second_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
 //caratere
-CONDITION_EGAL @Mettre_second_argument_type #8 @Mettre_second_verificateur
+CONDITION_EGAL /argument_type #8 /verificateur
 
-SI @Mettre_second_verificateur
-    EMPILER_ARGUMENT @Mettre_second_ARGUMENT_value
+SI /verificateur
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #2 //caratere
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @Mettre_second_TEXT
+    DEPILER_ARGUMENT /TEXT
 
-    TYPE @Mettre_second_FUSION CARATERE
-    COPIER @Mettre_second_ARGUMENT_value @Mettre_second_FUSION
-    TYPE @Mettre_second_FUSION ENTIER // pour que 'a' sois traduis en 65
-    CONVERTIRE @Mettre_second_FUSION TEXT
-    FUSIONER #<[]byte{> @Mettre_second_FUSION @Mettre_second_TEXT
-    FUSIONER @Mettre_second_TEXT #<}> @Mettre_second_TEXT
+    TYPE /FUSION CARATERE
+    COPIER /ARGUMENT_value /FUSION
+    TYPE /FUSION ENTIER // pour que 'a' sois traduis en 65
+    CONVERTIRE /FUSION TEXT
+    FUSIONER #<[]byte{> /FUSION /TEXT
+    FUSIONER /TEXT #<}> /TEXT
 
-    EMPILER_ARGUMENT @Mettre_second_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 
 //args bool 9
-CONDITION_EGAL @Mettre_second_argument_type #9 @Mettre_second_verificateur
+CONDITION_EGAL /argument_type #9 /verificateur
 
-SI @Mettre_second_verificateur
-    EMPILER_ARGUMENT @Mettre_second_ARGUMENT_value
+SI /verificateur
+    EMPILER_ARGUMENT /ARGUMENT_value
     EMPILER_ARGUMENT #3 //booleen
     EXECUTER VERIFIER
 
-    DEPILER_ARGUMENT @Mettre_second_TEXT
+    DEPILER_ARGUMENT /TEXT
 
-    @M_temp PRO_ADDRESSE_LIBRE
-    ALLOUER @M_temp
-    TYPE @M_temp BOOLEEN
-    COPIER @Mettre_second_ARGUMENT_value @M_temp
+    /M_temp PRO_ADDRESSE_LIBRE
+    ALLOUER /M_temp
+    TYPE /M_temp BOOLEEN
+    COPIER /ARGUMENT_value /M_temp
 
-    SI @M_temp
-        METTRE @Mettre_second_FUSION <true>
+    SI /M_temp
+        METTRE /FUSION <true>
     AUTREMENT
-        METTRE @Mettre_second_FUSION <false>
+        METTRE /FUSION <false>
     FIN
-    LIBERATION @M_temp
-    FUSIONER #<RT_Bool_to_byte(> @Mettre_second_FUSION @Mettre_second_TEXT
-    FUSIONER @Mettre_second_TEXT #<)> @Mettre_second_TEXT
+    LIBERATION /M_temp
+    FUSIONER #<RT_Bool_to_byte(> /FUSION /TEXT
+    FUSIONER /TEXT #<)> /TEXT
 
-    EMPILER_ARGUMENT @Mettre_second_TEXT
+    EMPILER_ARGUMENT /TEXT
 FIN
 RETOUR
 
 
 FONCTION CONST
 
-@CONST_verificateur PRO_ADDRESSE_LIBRE
-LOCAL @CONST_verificateur
-TYPE @CONST_verificateur BOOLEEN
+/verificateur PRO_ADDRESSE_LIBRE
+LOCAL /verificateur
+TYPE /verificateur BOOLEEN
 
 // si c'est pro addresse libre
-CONDITION_EGAL @Second_args_type #2 @CONST_verificateur
-SI @CONST_verificateur
+CONDITION_EGAL @Second_args_type #2 /verificateur
+SI /verificateur
     EMPILER_ARGUMENT @First_args_value //met la nom de la constante entre guillmet
     EXECUTER QUOTE
     DEPILER_ARGUMENT @FUSION
@@ -389,13 +389,13 @@ RETOUR
 
 FONCTION CONST_LOCAL
 
-@CONST_verificateur PRO_ADDRESSE_LIBRE
-LOCAL @CONST_verificateur
-TYPE @CONST_verificateur BOOLEEN
+/verificateur PRO_ADDRESSE_LIBRE
+LOCAL /verificateur
+TYPE /verificateur BOOLEEN
 
 // si c'est pro addresse libre
-CONDITION_EGAL @Second_args_type #2 @CONST_verificateur
-SI @CONST_verificateur
+CONDITION_EGAL @Second_args_type #2 /verificateur
+SI /verificateur
     EMPILER_ARGUMENT @First_args_value //met la nom de la constante entre guillmet
     EXECUTER QUOTE
     DEPILER_ARGUMENT @FUSION
@@ -420,17 +420,17 @@ RETOUR
 
 FONCTION MEMSIZE
 
-@MEMSIZE_verifier PRO_ADDRESSE_LIBRE
-LOCAL @MEMSIZE_verifier
-TYPE @MEMSIZE_verifier BOOLEEN
+/verificateur PRO_ADDRESSE_LIBRE
+LOCAL /verificateur
+TYPE /verificateur BOOLEEN
 
-@ARGS_TYPE_VALEUR_ENTIER PRO_ADDRESSE_LIBRE
-LOCAL @ARGS_TYPE_VALEUR_ENTIER
-TYPE @ARGS_TYPE_VALEUR_ENTIER ENTIER
-METTRE @ARGS_TYPE_VALEUR_ENTIER 5
+/ARGS_TYPE_VALEUR_ENTIER PRO_ADDRESSE_LIBRE
+LOCAL /ARGS_TYPE_VALEUR_ENTIER
+TYPE /ARGS_TYPE_VALEUR_ENTIER ENTIER
+METTRE /ARGS_TYPE_VALEUR_ENTIER 5
 
-CONDITION_EGAL @First_args_type @ARGS_TYPE_VALEUR_ENTIER @MEMSIZE_verifier
-SI @MEMSIZE_verifier
+CONDITION_EGAL @First_args_type /ARGS_TYPE_VALEUR_ENTIER /verificateur
+SI /verificateur
 
 TYPE @FUSION ENTIER
 COPIER @First_args_value @FUSION
@@ -440,7 +440,7 @@ FUSIONER @TEXT #<)\n> @TEXT
 EMPILER_ARGUMENT @TEXT
 
 FIN
-SINON @MEMSIZE_verifier
+SINON /verificateur
 
 EMPILER_ARGUMENT #<//TAILLE MEMOIRE DOIS AVOIRE UNE VALEUR ENTIERE\n>
 
