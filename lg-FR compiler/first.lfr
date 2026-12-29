@@ -1,11 +1,3 @@
-AFFICHER <Machine à addition>.
-VARIABLE a TYPE ENTIER.
-VARIABLE b TYPE ENTIER.
-IMPRIMER <Première valeur:>.
-METTRE a à ENTRER COMME ENTIER.
-IMPRIMER <deuzieme valeur:>.
-METTRE b à ENTRER COMME ENTIER.
-
-METTRE a à a + b.
-AFFICHER <le resulta du calcul est > + a COMME TEXT.
-
+REPETER.
+    IMPRIMER <1>.
+FIN.

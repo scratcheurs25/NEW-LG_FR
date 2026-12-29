@@ -33,6 +33,8 @@ const(
 	TOKEN_COMME = 17
 	TOKEN_IMPRIMER = 18
 	TOKEN_ENTRER = 19
+	TOKEN_REPETER = 20
+	TOKEN_FIN = 21
 
 	TYPE_NULL int = 0
 	TYPE_ENTIER int = 1
@@ -84,12 +86,14 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
 			}
 			current.WriteRune(char)
 		case '0','1','2','3','4','5','6','7','8','9':
-			if !is_number{
-				if current.Len() > 0{
-					parts = append(parts, current.String())
-					current.Reset()
+			if !insideBrackets{
+				if !is_number{
+					if current.Len() > 0{
+						parts = append(parts, current.String())
+						current.Reset()
+					}
+					is_number = true
 				}
-				is_number = true
 			}
 			current.WriteRune(char)
 
@@ -181,7 +185,7 @@ func TOKENIZE(TEXT string) []TOKEN {
 	for _, line := range LINES {
 		line := SplitLine(line)
 
-	for _,i := range line{
+		for _,i := range line{
 			switch i{
 				case "VARIABLE":
 					TOKENS = append(TOKENS,
@@ -273,6 +277,18 @@ func TOKENIZE(TEXT string) []TOKEN {
 						Type : TOKEN_ENTRER,
 						Value: nil,
 					})
+				case "REPETER":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type : TOKEN_REPETER,
+						Value : nil,
+					})
+				case "FIN":
+					TOKENS = append(TOKENS,
+					TOKEN{
+						Type: TOKEN_FIN,
+						Value: nil,
+					})
 				default :
 					TOKENS = append(TOKENS, custom_value(i))
 			}
@@ -305,6 +321,8 @@ func DebugTokens(tokens []TOKEN) {
 		TOKEN_STRING : "TOKEN_STRING",
 		TOKEN_IMPRIMER : "TOKEN_IMPRIMER",
 		TOKEN_ENTRER : "TOKEN_ENTRER",
+		TOKEN_FIN : "TOKEN_FIN",
+		TOKEN_REPETER : "TOKEN_REPERTER",
 	}
 
 	for _, token := range tokens {

@@ -225,9 +225,11 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 	return "",Usage{},""
 }
 
+var ALLOCATION string
 //transform ast to LG-SM
 
 func makeNodeInstruction(node parser.NODE)string{
+
 	CODE := ""
 	switch node.TOKEN.Type{
 		case tokenizer.TOKEN_VARIABLE:
@@ -235,8 +237,13 @@ func makeNodeInstruction(node parser.NODE)string{
 			if !ok{
 				panic("nom de la variable imposible")
 			}
-			CODE = "@"+name+" PRO_ADDRESSE_LIBRE\nALLOUER @"+ name+"\n"
-			//           VAR                ID            TYPE          type
+
+			_ , ok = variable_type[name]
+			if !ok{
+				ALLOCATION += "@"+name+" PRO_ADDRESSE_LIBRE\n"
+				ALLOCATION += "ALLOUER @"+ name+"\n"
+			}
+				//           VAR                ID            TYPE          type
 			Type , ok := node.Child_Node[0].Child_Node[0].Child_Node[0].TOKEN.Value.(int)
 			if !ok{
 				panic("invalid type")
@@ -286,9 +293,15 @@ func makeNodeInstruction(node parser.NODE)string{
 			fmt.Println(CODE + after)
 			CODE = CODE + "IMPRIMER "+usage.usage+"\n"+ after
 			return CODE
-	}
+		case tokenizer.TOKEN_REPETER:
+				CODE = "REPETER\n"
+				for _,node := range node.Child_Node{
+					CODE = CODE + makeNodeInstruction(node)
+				}
+				return CODE + "FIN_REPETITION\n"
+			}
 
-	return "//unsuported instruction"
+	return "//unsuported instruction\n"
 }
 
 func Transform(nodes []parser.NODE,TAILLE_MEMOIRE int)string{
@@ -296,12 +309,13 @@ func Transform(nodes []parser.NODE,TAILLE_MEMOIRE int)string{
 	EXECUTION
 	TAILLE_MEMOIRE tm
 	*/
-
-	var CODE string = "EXECUTION\nTAILLE_MEMOIRE " +strconv.Itoa(TAILLE_MEMOIRE)+"\n"
+	ALLOCATION = ""
+	HEADER := "EXECUTION\nTAILLE_MEMOIRE " +strconv.Itoa(TAILLE_MEMOIRE)+"\n"
+	var CODE string;
 
 	for _,node := range nodes{
 		CODE = CODE + makeNodeInstruction(node)
 	}
 	fmt.Println(CODE)
-	return CODE
+	return HEADER + ALLOCATION + CODE
 }

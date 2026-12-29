@@ -30,10 +30,10 @@ func main(){
 
 	TOKENS := tokenizer.TOKENIZE(string(data))
 
-	NODES := parser.Parse(TOKENS)
-	parser.DebugAST(NODES)
+	NODES , err := parser.Parse(TOKENS)
+	parser.DebugAST(NODES.Child_Node)
 
-	CODE := generator.Transform(NODES,1024)
+	CODE := generator.Transform(NODES.Child_Node,1024)
 
 	err = os.WriteFile(args.OutName, []byte(CODE), 0644)
 	if err != nil {

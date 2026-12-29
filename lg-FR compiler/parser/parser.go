@@ -15,14 +15,14 @@ type NODE struct {
 // ptr = &x , send ptr of x
 // and we can get the value stored a prt using *ptr
 // by editing *ptr we edit x as well
-func Pop(s *[]int) (int, error) {
+func Pop[T any](s *[]T) (T, error) {
     if len(*s) > 0 {
         topElement := (*s)[len(*s)-1]
         *s = (*s)[:len(*s)-1]
         return topElement, nil
     }
     fmt.Println("Stack is Empty")
-    return 0, errors.New("empty stack")
+    return *new(T), errors.New("empty stack")
 }
 
 
@@ -350,8 +350,8 @@ func METTRE(tokens []tokenizer.TOKEN) NODE{
 	return node
 }
 
-
-func ParseINSTUCTION(tokens []tokenizer.TOKEN) NODE{
+//node is a block node
+func ParseINSTUCTION(tokens []tokenizer.TOKEN) (NODE){
 	fmt.Println("line")
 	tokenizer.DebugTokens(tokens)
 
@@ -366,13 +366,46 @@ func ParseINSTUCTION(tokens []tokenizer.TOKEN) NODE{
 			return AFFICHER(tokens)
 		case tokenizer.TOKEN_IMPRIMER:
 			return IMPRIMER(tokens)
-
-	}
+		}
 	return NODE{}
 
 }
 
-func Parse(tokens []tokenizer.TOKEN) []NODE{
+type loacation struct{
+	index int
+	TOKEN tokenizer.TOKEN
+}
+
+func ParseBlock(tokens [][]tokenizer.TOKEN,BaseToken tokenizer.TOKEN) (NODE,error){
+	block := NODE{ // progarm
+		TOKEN: BaseToken,
+		Child_Node: make([]NODE, 0),
+	}
+	var STACK []loacation
+	for x,i := range tokens{
+		if len(i) == 0  {continue}
+		if i[0].Type == tokenizer.TOKEN_REPETER{
+			STACK = append(STACK, loacation{index: x , TOKEN: i[0]})
+		}
+		if i[0].Type == tokenizer.TOKEN_FIN{
+			if (len(STACK) == 0){return NODE{} , errors.New("FIN qui ne ferme pas de block")}
+			valeur , err := Pop(&STACK)
+			if len(STACK) != 0 {continue}
+			if (err != nil){return NODE{} , err}
+			node , err := ParseBlock(tokens[valeur.index+1:x],valeur.TOKEN)
+			if (err != nil){return NODE{} , err}
+			block.Child_Node = append(block.Child_Node, node)
+			continue
+		}
+		if (len(STACK) != 0){continue}
+		block.Child_Node = append(block.Child_Node, ParseINSTUCTION(i))
+	}
+	if len(STACK) != 0 {
+    	return NODE{}, errors.New("REPETER sans FIN")
+	}
+	return block , nil
+}
+func Parse(tokens []tokenizer.TOKEN) (NODE , error){
 	var lines [][]tokenizer.TOKEN = make([][]tokenizer.TOKEN, len(tokens))
 	current_line := 0
 	for _,i := range tokens{ // get all the line of token
@@ -381,16 +414,9 @@ func Parse(tokens []tokenizer.TOKEN) []NODE{
 			current_line += 1
 		}
 	}
-	node := []NODE{}
-
-	for _,i := range lines{ //
-		if len(i) == 0{
-			continue
-		}
-		node = append(node,ParseINSTUCTION(i))
-
-	}
-	return node
+	node , err := ParseBlock(lines,tokenizer.TOKEN{})
+	if (err != nil){return NODE{} , err}
+	return node , nil
 }
 
 
@@ -442,6 +468,8 @@ var tokenLabels = map[int]string{
 	tokenizer.TOKEN_COMME : "COMME",
 	tokenizer.TOKEN_IMPRIMER : "IMPRIMER",
 	tokenizer.TOKEN_ENTRER : "ENTRER",
+	tokenizer.TOKEN_REPETER : "REPETER",
+	tokenizer.TOKEN_FIN : "FIN",
 }
 
 var typeLabels = map[int]string{
