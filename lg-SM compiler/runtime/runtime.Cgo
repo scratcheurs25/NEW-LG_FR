@@ -320,7 +320,11 @@ func RT_CHARATER(Which RT_ARGUMENT , Where RT_ARGUMENT , Target RT_ARGUMENT){
 	RT_Verify_Tape(Which)
 	RT_Verify_Tape(Where)
 	RT_Verify_Tape(Target)
-	a:= RT_Byte_to_string(RT_Get_value(Where))[RT_Byte_to_int(RT_Get_value(Which))]
+
+	Which_value := RT_Byte_to_int(RT_Get_value(Which))
+	if Which_value < 0{RT_MakeError("caratere a indice negtaif")}
+	if int(Which_value) >= len(RT_Get_value(Where)) {RT_MakeError("imposible de lire un caratere en dehors d'un TEXT")}
+	a:= RT_Byte_to_string(RT_Get_value(Where))[Which_value]
 	RT_Set_type(Target,TYPE_CHARATER)
 	RT_Set_value(Target, []byte{a})
 }
@@ -377,8 +381,10 @@ func RT_Set_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,value_add
 	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(data) - 1{
 		data = append(data, byte(0))
 	}
+	index := RT_Byte_to_int(RT_Get_value(index_address))
+	if index < 0 {RT_MakeError("index invalide")}
 
-	data[int(RT_Byte_to_int(RT_Get_value(index_address)))] = RT_Get_value(value_address)[0]
+	data[int(index)] = RT_Get_value(value_address)[0]
 
 	RT_Set_value(address,data)
 }
@@ -390,8 +396,9 @@ func RT_Get_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,target RT
 	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(RT_Get_value(address)) - 1{
 		RT_Set_value(address, append(RT_Get_value(address),byte(0)))
 	}
-
-	data := RT_Get_value(address)[RT_Byte_to_int(RT_Get_value(index_address))]
+	index := RT_Byte_to_int(RT_Get_value(index_address))
+	if index < 0 {RT_MakeError("index invalide")}
+	data := RT_Get_value(address)[index]
 
 	
 
@@ -429,7 +436,9 @@ func RT_Byte_to_string (value []byte) string{
 	return string(value) // this is even eazier
 }
 func RT_MakeError(error string) RT_Error{
-	panic("error " + error)
+    fmt.Fprintln(os.Stderr, "Erreur LG-SM :", error)
+    os.Exit(1)
+    return RT_Error{}
 }
 func RT_Afficher(address RT_ARGUMENT){//basic print fonc
 	RT_Verify_Tape(address)
@@ -472,6 +481,7 @@ func RT_DIVISER_ENTIER(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUM
 	RT_Verify_Tape(sortie)
 	a := RT_Byte_to_int(RT_Get_value(valeurA))
 	b := RT_Byte_to_int(RT_Get_value(valeurB))
+	if (b == 0){RT_MakeError("imposible de diviser par 0")}
 	RT_Set_value(sortie,RT_Int_to_byte(int64(a / b)))
 }
 func RT_Bool_to_byte(value bool) []byte {

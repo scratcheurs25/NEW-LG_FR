@@ -118,7 +118,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	init_code(args)
+
 
 	data = []byte(parser.Prepare(string(data)))
 
@@ -135,9 +135,10 @@ func main() {
 		instruction[len(instruction) - 1] = parser.BaseInst
 	}
 	if args.NoRuntime{
-		GENERER_CODE = "package main\n"
+		GENERER_CODE = "package "+args.PACKAGEGO+"\n"
+	}else{
+		init_code(args)
 	}
-
     	generator.RT_Make_Mem(1024) //TAILLE_MEMOIRE 1024
 	for _, inst := range instruction{
 	//	instruction[i].Print(output)
