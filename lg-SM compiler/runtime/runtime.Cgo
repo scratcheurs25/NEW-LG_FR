@@ -1,5 +1,6 @@
 
 import (
+	"bytes"
 	"bufio"
 	"encoding/binary"
 	"fmt"
@@ -71,11 +72,15 @@ func RT_Const_scope_maker(name string, value int){
 }
 
 func RT_GET_CONST(name string) RT_ARGUMENT{
-	return RT_MAKE_ADDRESS(RT_CONST_VAR[name])
+	valeur,ok := RT_CONST_VAR[name]
+	if !ok{RT_MakeError("constante non definie")}
+	return RT_MAKE_ADDRESS(valeur)
 }
 
 func RT_Get_scope_const(name string) RT_ARGUMENT{
-	return RT_MAKE_ADDRESS(RT_Const_Scope.const_list[name])
+	valeur,ok := RT_Const_Scope.const_list[name]
+	if !ok{RT_MakeError("constante non definie")}
+	return RT_MAKE_ADDRESS(valeur)
 }
 
 func RT_Verify_Tape(address RT_ARGUMENT) {
@@ -108,14 +113,14 @@ func RT_GetType(address RT_ARGUMENT) int8{
 }
 func RT_GET_CASE(address RT_ARGUMENT) RT_MemCase{
 	RT_Verify_Tape(address)
-
-	if !address.IsAddress{
-		c := address.Immediate
-        c.Value = append([]byte(nil), c.Value...)
-        return c
+	c := address.Immediate
+	if address.IsAddress{
+		return RT_MEMORY_TAPE[address.Address]
+        
 	}
-
-	return RT_MEMORY_TAPE[address.Address]
+	c.Value = bytes.Clone(c.Value)
+    return c
+	
 }
 func RT_SET_CASE(address RT_ARGUMENT, mem RT_MemCase){
 	RT_Verify_Tape(address)
@@ -169,6 +174,8 @@ func RT_Convert_from_CARATERE(address RT_ARGUMENT,Type int8) []byte {
 		case TYPE_TEXT:
 			final =	RT_String_to_byte(string(RT_Get_value(address)[0]))
 			RT_Set_type(address,TYPE_TEXT)
+		default:
+			final = RT_Get_value(address)
 	}
 	return final
 }
@@ -190,6 +197,8 @@ func RT_Convert_from_TEXT(address RT_ARGUMENT,Type int8) []byte {
 			}
 			final = RT_Int_to_byte(int64(num))
 			RT_Set_type(address,TYPE_ENTIER)
+		default:
+			final = RT_Get_value(address)
 	}
 	return final
 }
@@ -214,6 +223,8 @@ func RT_Convert_from_BOOLEEN(address RT_ARGUMENT,Type int8) []byte {
 			final = RT_String_to_byte("faux")
 		}
 		RT_Set_type(address,TYPE_TEXT)
+	default:
+			final = RT_Get_value(address)
 	}
 	return final
 }
@@ -236,6 +247,8 @@ func RT_Convert_from_ENTIER(address RT_ARGUMENT,Type int8) []byte {
 	case TYPE_BOOLEEN:
 		final = RT_Bool_to_byte(RT_Byte_to_int(RT_Get_value(address)) != 0)
 		RT_Set_type(address,TYPE_BOOLEEN)
+	default:
+			final = RT_Get_value(address)
 	}
 	return final
 }
@@ -514,6 +527,8 @@ func RT_CONDITION_EGAL(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGU
 			a := RT_Get_value(valeurA)[0]
 			b := RT_Get_value(valeurB)[0]
 			RT_Set_value(sortie, RT_Bool_to_byte(a == b))
+		default:
+			RT_MakeError("type incopatible pour comparaison")
 		}
 	}else{
 		RT_MakeError("imposible de comparer deux type different")
@@ -597,7 +612,7 @@ func RT_PRO_ADDRESSE_LIBRE() int {
 func RT_copy(addressA RT_ARGUMENT,addressB RT_ARGUMENT){
 	RT_Verify_Tape(addressA)
 	RT_Verify_Tape(addressB)
-	RT_Set_value(addressB,RT_Get_value(addressA))
+	RT_Set_value(addressB,RT_GET_CASE(addressA).Value)
 }
 
 func RT_LIBERATION(address RT_ARGUMENT){ //libere et reinitialise la case
