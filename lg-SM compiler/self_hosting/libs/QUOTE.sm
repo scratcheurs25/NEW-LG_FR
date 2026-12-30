@@ -89,7 +89,7 @@ REPETER
 
     AJOUTER @Q_index @Q_un @Q_index
 
-FIN_REPETITION
+FIN
 
 // Fermer les guillemets
 FUSIONER @Q_resultat @Q_guillemet @Q_resultat

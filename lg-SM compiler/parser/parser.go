@@ -54,7 +54,7 @@ const(
 	INSTRUCTION_LIBERER = 29
 	INSTRUCTION_CONVERTIRE = 30
 	INSTRUCTION_REPETER = 31
-	INSTRUCTION_FIN_REPETER = 32
+	INSTRUCTION_UNUSE = 32
 	INSTRUCTION_EXECUTION = 33
 	EOF = 34
 	INSTRUCTION_SAUT = 35
@@ -160,7 +160,7 @@ func GetInstructionName(t int) string { // debug
     case INSTRUCTION_LIBERER: return "LIBERER"
     case INSTRUCTION_CONVERTIRE: return "CONVERTIRE"
     case INSTRUCTION_REPETER: return "REPETER"
-    case INSTRUCTION_FIN_REPETER: return "FIN_REPETER"
+    case INSTRUCTION_UNUSE: return "FIN_REPETER"
 	case INSTRUCTION_EXECUTION: return "EXECUTION"
 	case EOF: return "end of file"
 	case INSTRUCTION_SAUT: return "SAUT"
@@ -697,9 +697,6 @@ func line_to_instruction(line string)Instruction{
 			Type = INSTRUCTION_REPETER
 		case "SAUT":
 			Type = INSTRUCTION_SAUT
-		case "FIN_REPETITION":
-			Type = INSTRUCTION_FIN_REPETER
-
 		case "COPIER":
 			Type = INSTRUCTION_COPIER
 

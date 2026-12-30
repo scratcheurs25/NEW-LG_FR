@@ -323,7 +323,7 @@ REPETER
     EMPILER_ARGUMENT @compteur
     EXECUTER AFFICHER_ENTIER
     SOUSTRAIRE @compteur #1 @compteur
-FIN_REPETITION
+FIN
 ```
 
 ```sh
@@ -338,7 +338,9 @@ go run "lg-SM compiler/out/decompte.go"
 Terminé !
 ```
 
-`EMPILER_ARGUMENT` transmet la valeur du compteur à la fonction. Celle-ci la récupère dans une troisième case, la convertit en texte et l’affiche. Le compteur reste entier pour la soustraction suivante. Quand il atteint zéro, `SAUT` quitte la boucle.
+`EMPILER_ARGUMENT` transmet la valeur du compteur à la fonction. Celle-ci la récupère dans une troisième case, la convertit en texte et l’affiche. Le compteur reste entier pour la soustraction suivante.
+
+Chaque `FIN` ferme le dernier bloc `SI`, `SINON` ou `REPETER` encore ouvert. Ici, le premier `FIN` ferme la condition et le second relance la boucle. Quand le compteur atteint zéro, `SAUT` quitte la boucle.
 
 Le [préprocesseur](lg-SM%20compiler/parser/prepare.go) lit les lignes commençant par `IMPORT ` en première colonne. Il ajoute lui-même `.sm` au chemin et cherche le fichier depuis le dossier de lancement du compilateur. L’expansion se fait en une seule passe.
 

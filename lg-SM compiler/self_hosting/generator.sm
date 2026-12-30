@@ -866,13 +866,6 @@ EMPILER_ARGUMENT #<break;\n>
 
 FIN
 
-//fin repeter 32
-CONDITION_EGAL @Instruction_Type #32 @Verificateur
-SI @Verificateur
-DEPILER_ARGUMENT @TEXT
-EMPILER_ARGUMENT #<}\n>
-
-FIN
 
 
 //copier 36

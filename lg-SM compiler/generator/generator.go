@@ -1471,11 +1471,6 @@ if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("break;\n")))
 }
-RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(32))),RT_GET_CONST("Verificateur"))
-if RT_test_SI(RT_GET_CONST("Verificateur")){
-RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
-RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("}\n")))
-}
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(36))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))

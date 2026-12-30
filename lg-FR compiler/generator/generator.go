@@ -300,7 +300,7 @@ func makeNodeInstruction(node parser.NODE)string{
 				for _,node := range node.Child_Node{
 					CODE = CODE + makeNodeInstruction(node)
 				}
-				return CODE + "FIN_REPETITION\n"
+				return CODE + "FIN\n"
 			}
 
 	return "//unsuported instruction\n"

@@ -859,72 +859,56 @@ This prints `Oui`. Changing the condition inside the first branch does not trigg
 
 # 8. Loops
 
-LG-SM provides an infinite loop using `REPETER` and `FIN_REPETITION`.
+`REPETER` starts a loop. When execution reaches its matching `FIN`, the next iteration begins. Each `FIN` closes the innermost open `SI`, `SINON` or `REPETER` block.
 
 Syntax:
 
 ```lg-sm
 REPETER
-
-// Instructions
-
-FIN_REPETITION
+    // Instructions
+FIN
 ```
 
 Example:
 
 ```lg-sm
 EXECUTION
-
-@text 0
-TYPE @text TEXT
-
-METTRE @text <Hello>
-
+TAILLE_MEMOIRE 1
 REPETER
-    AFFICHER @text
-FIN_REPETITION
+    AFFICHER #<Hello>
+FIN
 ```
 
 ## 8.1 Breaking a loop
 
-Use `SAUT` to exit the current loop.
+`SAUT` exits the innermost loop, even when it appears inside a condition. Execution resumes after the loop's `FIN`.
 
 Example:
 
 ```lg-sm
 EXECUTION
-
+TAILLE_MEMOIRE 3
 @i 0
-@one 1
-@limit 1
-@condition 2
-
+@done 1
+@line 2
 TYPE @i ENTIER
-TYPE @one ENTIER
-TYPE @limit ENTIER
-TYPE @condition BOOLEEN
-
+TYPE @done BOOLEEN
 METTRE @i 0
-METTRE @one 1
-METTRE @limit 10
 
 REPETER
-
-    CONDITION_SUPERIEURE @i @limit @condition
-
-    SI @condition
+    CONDITION_SUPERIEURE @i #10 @done
+    SI @done
         SAUT
     FIN
-
-    AFFICHER @i
-
-    AJOUTER @i @one @i
-
-FIN_REPETITION
+    TYPE @line ENTIER
+    COPIER @i @line
+    CONVERTIRE @line TEXT
+    AFFICHER @line
+    AJOUTER @i #1 @i
+FIN
 ```
 
-This example displays integers from 0 to 10.
+This example prints 0 through 10, one number per line. The first `FIN` closes `SI @done`. The second closes `REPETER`. Converting a copy to `TEXT` keeps the counter available for arithmetic.
 
 ---
 
@@ -1322,11 +1306,10 @@ See [Immediate values](#immediate-values) for the input positions that accept `#
 | `SI` | Condition | Executes if true. |
 | `SINON` | Condition | Executes if false. |
 | `AUTREMENT` | None | Runs the alternative branch of the current `SI` or `SINON` when the first branch was skipped. |
-| `FIN` | None | Closes the innermost conditional block, including its optional `AUTREMENT` branch. |
+| `FIN` | None | Closes the innermost open `SI`, `SINON` or `REPETER` block. |
 | `REPETER` | None | Starts an infinite loop. |
 | `SAUT` | None | Breaks the current loop. |
 | `QUITTER` | Message | Stops the program with a runtime error using a `TEXT` message. |
-| `FIN_REPETITION` | None | Ends a loop. |
 
 ## Functions and stacks
 

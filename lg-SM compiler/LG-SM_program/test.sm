@@ -60,7 +60,7 @@ EXECUTION
         FIN
 
         LIBERER @egal
-    FIN_REPETITION
+    FIN
     CONVERTIRE @result TEXT
     AFFICHER @result
 
