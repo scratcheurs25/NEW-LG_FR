@@ -36,7 +36,7 @@ const(
 		TYPE_BOOLEEN int8 = 3
 		TYPE_TEXT int8 = 4
 		TYPE_LIST int8 = 5
-		
+
 )
 var (
 	RT_MEMORY_TAPE []RT_MemCase
@@ -116,11 +116,11 @@ func RT_GET_CASE(address RT_ARGUMENT) RT_MemCase{
 	c := address.Immediate
 	if address.IsAddress{
 		c = RT_MEMORY_TAPE[address.Address]
-        
+
 	}
 	c.Value = bytes.Clone(c.Value)
     return c
-	
+
 }
 func RT_SET_CASE(address RT_ARGUMENT, mem RT_MemCase){
 	RT_Verify_Tape(address)
@@ -403,7 +403,7 @@ func RT_Get_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,target RT
 	if index < 0 {RT_MakeError("index invalide")}
 	data := RT_Get_value(address)[index]
 
-	
+
 
 	RT_Set_value(target, []byte{data})
 }
@@ -560,6 +560,8 @@ func RT_CONDITION_SUPERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie R
 		default:
 			RT_MakeError("type inconpatible pour comparaison")
 		}
+	}else {
+    	RT_MakeError("Impossible de comparer deux types différents")
 	}
 }
 func RT_CONDITION_INFERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
@@ -575,6 +577,8 @@ func RT_CONDITION_INFERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie R
 		default:
 			RT_MakeError("type inconpatible pour comparaison")
 		}
+	}else {
+    	RT_MakeError("Impossible de comparer deux types différents")
 	}
 }
 func RT_IMPRIMER(address RT_ARGUMENT){
@@ -693,7 +697,7 @@ func RT_RETOUR() {
         RT_LAST_ELEMENT_IN_SCOPE--
     }
 	RT_Const_Scope.const_list = RT_POP_CONST_LIST(&RT_Const_Scope.before_scope)
-	
+
 }
 
 func RT_LIBERER(address RT_ARGUMENT){
