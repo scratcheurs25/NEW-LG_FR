@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -93,6 +94,8 @@ type Argument struct{
 type Instruction struct{
 	Type int
 	Args [4]Argument
+	LineNumber int
+	SourceLine string
 
 }
 
@@ -412,12 +415,12 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
     return parts // evoyer part
 }
 
-func MATH_EXPRETION(parts []string)(Argument, Argument , Argument){
+func MATH_EXPRETION(parts []string)(Argument, Argument , Argument,error){
 	if len(parts) < 4{
 				fmt.Println("Erreur : argument manquant")
-				return BaseArg,BaseArg,BaseArg
+				return BaseArg,BaseArg,BaseArg , errors.New("pas assez d'argument")
 	}
-	return GetAdress(parts[1]), GetAdress(parts[2]), GetAdress(parts[3])
+	return GetAdress(parts[1]), GetAdress(parts[2]), GetAdress(parts[3]) , nil
 }
 
 
@@ -550,6 +553,7 @@ func line_to_instruction(line string)Instruction{
 	argumentB := BaseArg
 	argumentC := BaseArg
 	argumentD := BaseArg
+	err := errors.New("")
 	switch KEYWORD{
 		case "TYPE":
 			if len(parts) < 3 { // verifie le nombre d'argument
@@ -587,32 +591,40 @@ func line_to_instruction(line string)Instruction{
 			argumentA = GetAdress(parts[1]) // pour la sytaxe AFFICHER address
 		case "AJOUTER":
 			Type = INSTRUCTION_AJOUTER
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC , err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "SOUSTRAIRE":
 			Type = INSTRUCTION_SOUSTRAIRE
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC ,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "MULTIPLIER":
 			Type = INSTRUCTION_MULTIPLIER
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "DIVISER_ENTIER":
 			Type = INSTRUCTION_DIVISER_ENTIER
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "CONDITION_SUPERIEURE":
 			Type = INSTRUCTION_CONDITION_SUPERIEURE
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "CONDITION_INFERIEURE":
 			Type = INSTRUCTION_CONDITION_INFERIEURE
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "CONDITION_EGAL":
 			Type = INSTRUCTION_CONDITION_EGAL
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
-
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "BOOLEEN_ET":
 			Type = INSTRUCTION_BOOLEEN_ET
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "BOOLEEN_OU":
 			Type = INSTRUCTION_BOOLEEN_OU
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC ,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "BOOLEEN_NON":
 			Type = INSTRUCTION_BOOLEEN_NON
 
@@ -753,7 +765,8 @@ func line_to_instruction(line string)Instruction{
 			argumentA = GetAdress(parts[1])
 		case "CARATERE":
 			Type = INSTRUCTION_CARATERE
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts) // just need three addresses
+			argumentA , argumentB , argumentC,err = MATH_EXPRETION(parts) // just need three addresses
+			if err != nil {return BaseInst}
 		case "ENTRER":
 
 			if len(parts) < 2{
@@ -768,14 +781,16 @@ func line_to_instruction(line string)Instruction{
 				return BaseInst
 			}
 			Type = INSTRUCTION_METTRE_LISTE
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC , err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "RECUPERER_LISTE":
 			if len(parts) < 4{
 				fmt.Println("Erreur : argument manquant")
 				return BaseInst
 			}
 			Type = INSTRUCTION_RECUPERER_LISTE
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC ,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "GOFUNC":
 			Type = INSTRUCTION_GOFUNC
 
@@ -814,7 +829,8 @@ func line_to_instruction(line string)Instruction{
 			argumentB = GetAdress(parts[2])
 		case "FUSIONER":
 			Type = INSTRUCTION_FUSIONER
-			argumentA , argumentB , argumentC = MATH_EXPRETION(parts)
+			argumentA , argumentB , argumentC ,err = MATH_EXPRETION(parts)
+			if err != nil {return BaseInst}
 		case "LONGUEUR":
 			if len(parts) < 3{
 				fmt.Println("Erreur : argument manquant")
@@ -890,14 +906,20 @@ func Parse(text string) []Instruction{
 
     var instructions []Instruction
 
-    for _, line := range lines {
+    for i, line := range lines {
 		line = strings.TrimSpace(line)
 
 		if line == "" {
     		continue
 		}
+		if strings.HasPrefix(line, "//"){continue}
         instruction := line_to_instruction(line)
+
+		instruction.LineNumber = i + 1
+    	instruction.SourceLine = line
         instructions = append(instructions, instruction)
+
+
     }
 	instructions = append(instructions, Instruction{
 		Type: EOF,

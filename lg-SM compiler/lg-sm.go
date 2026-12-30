@@ -7,7 +7,6 @@ import (
 	"lgsm/parser"
 	"log"
 	"os"
-
 	"github.com/alexflint/go-arg"
 )
 
@@ -132,7 +131,7 @@ func main() {
 	instruction := parser.Parse(string(data))
 
 	if args.IsLibrary{
-		instruction[len(instruction) - 1] = parser.BaseInst
+		instruction = instruction[0:len(instruction) - 1]
 	}
 	if args.NoRuntime{
 		GENERER_CODE = "package "+args.PACKAGEGO+"\n"
@@ -162,7 +161,13 @@ func main() {
     	if resultat.StorageType != generator.TYPE_TEXT {
         	log.Fatal("Le générateur doit retourner un TEXT")
     	}
-
+		if string(resultat.Value)== "error"{
+			log.Fatalf(
+        		"Erreur LG-SM ligne %d : instruction inconnue : %s",
+        		inst.LineNumber,
+        		inst.SourceLine,
+    		)
+		}
     	GENERER_CODE += string(resultat.Value)
 	}
 

@@ -722,7 +722,7 @@ TYPE @TEXT TEXT
 LOCAL @FUSION
 TYPE @FUSION TEXT
 
-EMPILER_ARGUMENT #<//non valid line\n>
+EMPILER_ARGUMENT #<error>
 //code qui fais comme un switch
 //const 1
 CONDITION_EGAL @Instruction_Type #1 @Verificateur

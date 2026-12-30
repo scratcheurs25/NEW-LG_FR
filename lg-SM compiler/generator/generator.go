@@ -37,7 +37,7 @@ const(
 		TYPE_BOOLEEN int8 = 3
 		TYPE_TEXT int8 = 4
 		TYPE_LIST int8 = 5
-		
+
 )
 var (
 	RT_MEMORY_TAPE []RT_MemCase
@@ -116,12 +116,12 @@ func RT_GET_CASE(address RT_ARGUMENT) RT_MemCase{
 	RT_Verify_Tape(address)
 	c := address.Immediate
 	if address.IsAddress{
-		return RT_MEMORY_TAPE[address.Address]
-        
+		c = RT_MEMORY_TAPE[address.Address]
+
 	}
 	c.Value = bytes.Clone(c.Value)
     return c
-	
+
 }
 func RT_SET_CASE(address RT_ARGUMENT, mem RT_MemCase){
 	RT_Verify_Tape(address)
@@ -321,7 +321,11 @@ func RT_CHARATER(Which RT_ARGUMENT , Where RT_ARGUMENT , Target RT_ARGUMENT){
 	RT_Verify_Tape(Which)
 	RT_Verify_Tape(Where)
 	RT_Verify_Tape(Target)
-	a:= RT_Byte_to_string(RT_Get_value(Where))[RT_Byte_to_int(RT_Get_value(Which))]
+
+	Which_value := RT_Byte_to_int(RT_Get_value(Which))
+	if Which_value < 0{RT_MakeError("caratere a indice negtaif")}
+	if int(Which_value) >= len(RT_Get_value(Where)) {RT_MakeError("imposible de lire un caratere en dehors d'un TEXT")}
+	a:= RT_Byte_to_string(RT_Get_value(Where))[Which_value]
 	RT_Set_type(Target,TYPE_CHARATER)
 	RT_Set_value(Target, []byte{a})
 }
@@ -362,7 +366,10 @@ func RT_PORTION_TEXT(address RT_ARGUMENT, debut_index_address RT_ARGUMENT , fin_
 	}
 	debut := RT_Byte_to_int(RT_Get_value(debut_index_address))
 	fin := RT_Byte_to_int(RT_Get_value(fin_index_address))
-
+	if debut < 0 || fin < debut ||
+    	fin > int64(len(RT_Get_value(address))) {
+    	RT_MakeError("PORTION : indices invalides")
+	}
 	RT_Set_value(target, RT_Get_value(address)[debut:fin])
 
 
@@ -378,8 +385,10 @@ func RT_Set_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,value_add
 	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(data) - 1{
 		data = append(data, byte(0))
 	}
+	index := RT_Byte_to_int(RT_Get_value(index_address))
+	if index < 0 {RT_MakeError("index invalide")}
 
-	data[int(RT_Byte_to_int(RT_Get_value(index_address)))] = RT_Get_value(value_address)[0]
+	data[int(index)] = RT_Get_value(value_address)[0]
 
 	RT_Set_value(address,data)
 }
@@ -391,10 +400,11 @@ func RT_Get_List_Element(address RT_ARGUMENT,index_address RT_ARGUMENT,target RT
 	for int(RT_Byte_to_int(RT_Get_value(index_address))) > len(RT_Get_value(address)) - 1{
 		RT_Set_value(address, append(RT_Get_value(address),byte(0)))
 	}
+	index := RT_Byte_to_int(RT_Get_value(index_address))
+	if index < 0 {RT_MakeError("index invalide")}
+	data := RT_Get_value(address)[index]
 
-	data := RT_Get_value(address)[RT_Byte_to_int(RT_Get_value(index_address))]
 
-	
 
 	RT_Set_value(target, []byte{data})
 }
@@ -430,7 +440,9 @@ func RT_Byte_to_string (value []byte) string{
 	return string(value) // this is even eazier
 }
 func RT_MakeError(error string) RT_Error{
-	panic("error " + error)
+    fmt.Fprintln(os.Stderr, "Erreur LG-SM :", error)
+    os.Exit(1)
+    return RT_Error{}
 }
 func RT_Afficher(address RT_ARGUMENT){//basic print fonc
 	RT_Verify_Tape(address)
@@ -473,6 +485,7 @@ func RT_DIVISER_ENTIER(valeurA RT_ARGUMENT, valeurB RT_ARGUMENT, sortie RT_ARGUM
 	RT_Verify_Tape(sortie)
 	a := RT_Byte_to_int(RT_Get_value(valeurA))
 	b := RT_Byte_to_int(RT_Get_value(valeurB))
+	if (b == 0){RT_MakeError("imposible de diviser par 0")}
 	RT_Set_value(sortie,RT_Int_to_byte(int64(a / b)))
 }
 func RT_Bool_to_byte(value bool) []byte {
@@ -529,7 +542,7 @@ func RT_CONDITION_EGAL(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGU
 			b := RT_Get_value(valeurB)[0]
 			RT_Set_value(sortie, RT_Bool_to_byte(a == b))
 		default:
-			RT_MakeError("type incopatible pour comparaison")
+			RT_MakeError("type inconpatible pour comparaison")
 		}
 	}else{
 		RT_MakeError("imposible de comparer deux type different")
@@ -545,7 +558,11 @@ func RT_CONDITION_SUPERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie R
 			a:= RT_Byte_to_int(RT_Get_value(valeurA))
 			b:= RT_Byte_to_int(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a > b))
+		default:
+			RT_MakeError("type inconpatible pour comparaison")
 		}
+	}else {
+    	RT_MakeError("Impossible de comparer deux types différents")
 	}
 }
 func RT_CONDITION_INFERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGUMENT){
@@ -558,7 +575,11 @@ func RT_CONDITION_INFERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie R
 			a:= RT_Byte_to_int(RT_Get_value(valeurA))
 			b:= RT_Byte_to_int(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a < b))
+		default:
+			RT_MakeError("type inconpatible pour comparaison")
 		}
+	}else {
+    	RT_MakeError("Impossible de comparer deux types différents")
 	}
 }
 func RT_IMPRIMER(address RT_ARGUMENT){
@@ -677,7 +698,7 @@ func RT_RETOUR() {
         RT_LAST_ELEMENT_IN_SCOPE--
     }
 	RT_Const_Scope.const_list = RT_POP_CONST_LIST(&RT_Const_Scope.before_scope)
-	
+
 }
 
 func RT_LIBERER(address RT_ARGUMENT){
@@ -717,7 +738,6 @@ func RT_MAKE_IMMEDIATE(Type int , Value []byte) RT_ARGUMENT{
 }
 
 
-//non valid line
 func CSM_QUOTE()int{
 RT_ENTRER_SCOPE()
 RT_Const_maker("Q_source", RT_PRO_ADDRESSE_LIBRE())
@@ -771,12 +791,10 @@ break;
 }
 RT_AJOUTER(RT_GET_CONST("Q_index"),RT_GET_CONST("Q_un"),RT_GET_CONST("Q_fin"))
 RT_PORTION_TEXT(RT_GET_CONST("Q_source"),RT_GET_CONST("Q_index"),RT_GET_CONST("Q_fin"),RT_GET_CONST("Q_octet"))
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Q_octet"),RT_GET_CONST("Q_guillemet"),RT_GET_CONST("Q_test"))
 if RT_test_SI(RT_GET_CONST("Q_test")){
 RT_FUSION_TEXT(RT_GET_CONST("Q_resultat"),RT_GET_CONST("Q_slash"),RT_GET_CONST("Q_resultat"))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Q_octet"),RT_GET_CONST("Q_slash"),RT_GET_CONST("Q_test"))
 if RT_test_SI(RT_GET_CONST("Q_test")){
 RT_FUSION_TEXT(RT_GET_CONST("Q_resultat"),RT_GET_CONST("Q_slash"),RT_GET_CONST("Q_resultat"))
@@ -786,11 +804,9 @@ if RT_test_SI(RT_GET_CONST("Q_test")){
 RT_FUSION_TEXT(RT_GET_CONST("Q_resultat"),RT_GET_CONST("Q_slash"),RT_GET_CONST("Q_resultat"))
 RT_copy(RT_GET_CONST("Q_lettre_n"),RT_GET_CONST("Q_octet"))
 }
-//non valid line
 RT_FUSION_TEXT(RT_GET_CONST("Q_resultat"),RT_GET_CONST("Q_octet"),RT_GET_CONST("Q_resultat"))
 RT_AJOUTER(RT_GET_CONST("Q_index"),RT_GET_CONST("Q_un"),RT_GET_CONST("Q_index"))
 }
-//non valid line
 RT_FUSION_TEXT(RT_GET_CONST("Q_resultat"),RT_GET_CONST("Q_guillemet"),RT_GET_CONST("Q_resultat"))
 RT_EMPILER_ARGUMENT(RT_GET_CONST("Q_resultat"))
 RT_RETOUR()
@@ -852,7 +868,6 @@ RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(4))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
-//non valid line
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(4))))
 CSM_VERIFIER()
@@ -881,7 +896,6 @@ RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(3))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
-//non valid line
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(3))))
 CSM_VERIFIER()
@@ -921,10 +935,8 @@ RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("0")))
 RT_Const_scope_maker("FUSION", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_Get_scope_const("FUSION"))
 RT_Set_type(RT_Get_scope_const("FUSION"),4)
-//non valid line
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(7))),RT_Get_scope_const("verification"))
 if RT_test_SI(RT_Get_scope_const("verification")){
-//non valid line
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(4))))
 CSM_VERIFIER()
@@ -938,7 +950,6 @@ RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(1))),RT_Get_scope_const("verification"))
 if RT_test_SI(RT_Get_scope_const("verification")){
-//non valid line
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(1))))
 CSM_VERIFIER()
@@ -968,10 +979,8 @@ RT_FUSION_TEXT(RT_Get_scope_const("TEXT"),RT_Get_scope_const("FUSION"),RT_Get_sc
 RT_FUSION_TEXT(RT_Get_scope_const("TEXT"),RT_MAKE_IMMEDIATE(4,RT_String_to_byte(")")),RT_Get_scope_const("TEXT"))
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(11))),RT_Get_scope_const("verification"))
 if RT_test_SI(RT_Get_scope_const("verification")){
-//non valid line
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(4))))
 CSM_VERIFIER()
@@ -1004,7 +1013,6 @@ RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("RT_Int_to_byte(255)")
 RT_Const_scope_maker("FUSION", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_Get_scope_const("FUSION"))
 RT_Set_type(RT_Get_scope_const("FUSION"),4)
-//non valid line
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(5))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
@@ -1018,7 +1026,6 @@ RT_FUSION_TEXT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("RT_Int_to_byte(int64(")),R
 RT_FUSION_TEXT(RT_Get_scope_const("TEXT"),RT_MAKE_IMMEDIATE(4,RT_String_to_byte("))")),RT_Get_scope_const("TEXT"))
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(6))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
@@ -1033,7 +1040,6 @@ RT_FUSION_TEXT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("RT_String_to_byte(")),RT_G
 RT_FUSION_TEXT(RT_Get_scope_const("TEXT"),RT_MAKE_IMMEDIATE(4,RT_String_to_byte(")")),RT_Get_scope_const("TEXT"))
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(8))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
@@ -1048,7 +1054,6 @@ RT_FUSION_TEXT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("[]byte{")),RT_Get_scope_co
 RT_FUSION_TEXT(RT_Get_scope_const("TEXT"),RT_MAKE_IMMEDIATE(4,RT_String_to_byte("}")),RT_Get_scope_const("TEXT"))
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("TEXT"))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_Get_scope_const("argument_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(9))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
 RT_EMPILER_ARGUMENT(RT_Get_scope_const("ARGUMENT_value"))
@@ -1077,7 +1082,6 @@ RT_ENTRER_SCOPE()
 RT_Const_scope_maker("verificateur", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_Get_scope_const("verificateur"))
 RT_Set_type(RT_Get_scope_const("verificateur"),3)
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Second_args_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(2))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -1107,7 +1111,6 @@ RT_ENTRER_SCOPE()
 RT_Const_scope_maker("verificateur", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_Get_scope_const("verificateur"))
 RT_Set_type(RT_Get_scope_const("verificateur"),3)
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Second_args_type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(2))),RT_Get_scope_const("verificateur"))
 if RT_test_SI(RT_Get_scope_const("verificateur")){
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
@@ -1344,7 +1347,6 @@ return 1
 }
 func CSM_Transform()int{
 RT_ENTRER_SCOPE()
-//non valid line
 RT_Const_maker("Instruction_Type", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_GET_CONST("Instruction_Type"))
 RT_Const_maker("First_args_type", RT_PRO_ADDRESSE_LIBRE())
@@ -1381,347 +1383,294 @@ RT_Set_type(RT_GET_CONST("TEXT"),4)
 RT_Const_maker("FUSION", RT_PRO_ADDRESSE_LIBRE())
 RT_LOCAL(RT_GET_CONST("FUSION"))
 RT_Set_type(RT_GET_CONST("FUSION"),4)
-RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("//non valid line\n")))
-//non valid line
-//non valid line
+RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("error")))
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(1))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_CONST()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(52))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_CONST_LOCAL()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(33))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("func main(){\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(34))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("}")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(15))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_MEMSIZE()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(2))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_TYPE()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(3))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_METTRE()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(4))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Afficher("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(5))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_IMPRIMER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(16))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_FONC()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(17))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("RT_RETOUR()\nreturn 1\n}\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(23))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_EXECUTER()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(19))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_SI()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(20))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_SINON()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(21))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("}\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(31))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("for (true){\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(35))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("break;\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(32))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("}\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(36))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_copy("))
 CSM_DEUX_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(30))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_CONVERTIRE()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(11))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_AJOUTER("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(12))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_SOUSTRAIRE("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(13))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_MULTIPLIER("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(14))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_DIVISER_ENTIER("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(18))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_CONDITION_EGAL("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(7))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_CONDITION_INFERIEURE("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(6))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_CONDITION_SUPERIEURE("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(8))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_BOOLEEN_ET("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(10))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_BOOLEEN_OU("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(9))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_BOOLEEN_NON("))
 CSM_DEUX_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(26))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_EMPILER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(27))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_DEPILER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(24))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_EMPILER_ARGUMENT("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(25))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_DEPILER_ARGUMENT("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(28))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_ALLOUER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(29))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LIBERER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(22))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_CHARATER("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(37))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_ENTRER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(38))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Set_List_Element("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(39))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_Get_List_Element("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(40))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 CSM_GOFUNC()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(42))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_EFFACER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(41))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LIRE_FICHIER("))
 CSM_DEUX_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(43))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_ECRIRE_FICHIER("))
 CSM_DEUX_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(44))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_FUSION_TEXT("))
 CSM_TROIS_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(45))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LONGEUR("))
 CSM_DEUX_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(46))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_PORTION_TEXT("))
 CSM_QUATRE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(47))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LIBERATION("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(48))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_OBTENIR_TYPE("))
 CSM_DEUX_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(49))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_QUITTER("))
 CSM_UNE_OPERATION()
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(50))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("}else{\n")))
 }
-//non valid line
 RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(51))),RT_GET_CONST("Verificateur"))
 if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
@@ -1731,4 +1680,3 @@ CSM_UNE_OPERATION()
 RT_RETOUR()
 return 1
 }
-//non valid line
