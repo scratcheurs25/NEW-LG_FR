@@ -115,7 +115,7 @@ func RT_GET_CASE(address RT_ARGUMENT) RT_MemCase{
 	RT_Verify_Tape(address)
 	c := address.Immediate
 	if address.IsAddress{
-		return RT_MEMORY_TAPE[address.Address]
+		c = RT_MEMORY_TAPE[address.Address]
         
 	}
 	c.Value = bytes.Clone(c.Value)
@@ -365,7 +365,10 @@ func RT_PORTION_TEXT(address RT_ARGUMENT, debut_index_address RT_ARGUMENT , fin_
 	}
 	debut := RT_Byte_to_int(RT_Get_value(debut_index_address))
 	fin := RT_Byte_to_int(RT_Get_value(fin_index_address))
-	if int(fin) >= len(RT_Get_value(address)) {RT_MakeError("impossible de prendre une portion, qui depase la longueur du text")}
+	if debut < 0 || fin < debut ||
+    	fin > int64(len(RT_Get_value(address))) {
+    	RT_MakeError("PORTION : indices invalides")
+	}
 	RT_Set_value(target, RT_Get_value(address)[debut:fin])
 
 
@@ -538,7 +541,7 @@ func RT_CONDITION_EGAL(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie RT_ARGU
 			b := RT_Get_value(valeurB)[0]
 			RT_Set_value(sortie, RT_Bool_to_byte(a == b))
 		default:
-			RT_MakeError("type incopatible pour comparaison")
+			RT_MakeError("type inconpatible pour comparaison")
 		}
 	}else{
 		RT_MakeError("imposible de comparer deux type different")
@@ -554,6 +557,8 @@ func RT_CONDITION_SUPERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie R
 			a:= RT_Byte_to_int(RT_Get_value(valeurA))
 			b:= RT_Byte_to_int(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a > b))
+		default:
+			RT_MakeError("type inconpatible pour comparaison")
 		}
 	}
 }
@@ -567,6 +572,8 @@ func RT_CONDITION_INFERIEURE(valeurA RT_ARGUMENT , valeurB RT_ARGUMENT, sortie R
 			a:= RT_Byte_to_int(RT_Get_value(valeurA))
 			b:= RT_Byte_to_int(RT_Get_value(valeurB))
 			RT_Set_value(sortie,RT_Bool_to_byte(a < b))
+		default:
+			RT_MakeError("type inconpatible pour comparaison")
 		}
 	}
 }
