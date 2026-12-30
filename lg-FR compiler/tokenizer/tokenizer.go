@@ -39,7 +39,7 @@ const(
 	TYPE_NULL int = 0
 	TYPE_ENTIER int = 1
 	TYPE_CHARATER int = 2
-	TYPE_BOOLEEN int = 3
+	TYPE_BOOLEEN int =3
 	TYPE_TEXT int = 4
 	TYPE_LIST int = 5
 
@@ -79,12 +79,16 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
 			}
 			current.WriteRune(char)
 		case '.' , '+' , '-' , '*', '/','(',')':
-			is_number = false
-			if current.Len() > 0 {
-				parts = append(parts, current.String())
-				current.Reset()
+			if !insideBrackets{
+				is_number = false
+				if current.Len() > 0 {
+					parts = append(parts, current.String())
+					current.Reset()
+				}
 			}
 			current.WriteRune(char)
+			parts = append(parts, current.String())
+			current.Reset()
 		case '0','1','2','3','4','5','6','7','8','9':
 			if !insideBrackets{
 				if !is_number{

@@ -44,7 +44,7 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 		code , usageB , after := exprToCode(expr.Child_Node[1])
 		CODE = CODE + code
 		AFTER = AFTER + after
-		if usageA.Type != usageB.Type {panic("better error handleling later")}
+		if usageA.Type != usageB.Type {panic(" usageA :"+strconv.Itoa(usageA.Type)+"usageB:"+strconv.Itoa(usageB.Type))}
 		CODE = CODE + "TYPE "+expresionName+" "+typeLabels[usageA.Type]+"\n"
 		if usageA.Type == tokenizer.TYPE_ENTIER {CODE = CODE + "AJOUTER "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"}
 		if usageA.Type == tokenizer.TYPE_TEXT {CODE = CODE + "FUSIONER "+usageA.usage+" "+usageB.usage+" "+expresionName+"\n"}
@@ -194,6 +194,7 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 		if !ok{
 			panic("valeur de TOKEN STRING pas text")
 		}
+		fmt.Printf("type of a %s for var %s\n ",strconv.Itoa(variable_type[value]),value)
 		return "" , Usage{
 			usage :"@"+value ,
 		 	Type: variable_type[value],}, ""
@@ -251,6 +252,7 @@ func makeNodeInstruction(node parser.NODE)string{
 
 			TYPE := typeLabels[Type]
 			CODE = CODE + "TYPE @"+name+" "+TYPE+"\n"
+			fmt.Printf("%s %s %s\n", TYPE,strconv.Itoa(Type),name)
 			variable_type[name] = Type
 			return CODE
 
