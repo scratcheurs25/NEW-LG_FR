@@ -344,7 +344,7 @@ def eval_expr(expr : str):
 
 
 def open_file(file_name):
-    with open(file_name) as f:
+    with open(file_name, encoding="cp1252") as f:
         lines = f.readlines()
         line = ""
         for i in lines : line += i
