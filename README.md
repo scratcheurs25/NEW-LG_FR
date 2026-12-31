@@ -12,7 +12,7 @@ Cet exemple assemble trois morceaux de texte et affiche `hello, world!`. Pour es
 LG-FR (.lfr) ──► LG-SM (.sm) ──► Go (.go) ──► Exécutable
 ```
 
-**État du projet** — Le compilateur LG-FR gère les variables typées, les calculs entiers, la concaténation, la saisie au clavier, les conversions et l’affichage avec ou sans saut de ligne. LG-SM propose aussi les conditions, les boucles, les fonctions avec variables locales, les piles, les listes et les fichiers. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
+**État du projet** — Le compilateur LG-FR gère les variables typées, les calculs entiers, la concaténation, la saisie au clavier, les conversions et l’affichage avec ou sans saut de ligne. LG-SM propose aussi les conditions, la sélection par `POUR` et `CAS`, les boucles, les fonctions avec variables locales, les piles, les listes et les fichiers. Le générateur de code de LG-SM est lui-même écrit en LG-SM.
 
 [Premiers pas](#premiers-pas) · [LG-FR](#lg-fr) · [Compilation détaillée](#compilation-détaillée) · [LG-SM](#lg-sm) · [Variables locales](#variables-locales) · [Appels Go](#appels-go) · [Commandes](#commandes) · [Auto-hébergement](#auto-hébergement) · [Ancien interpréteur](#ancien-interpréteur-lg-fr) · [Comparatif](#interpréteur-ou-compilateur) · [Dépannage](#dépannage) · [Référence LG-SM](lg-SM%20compiler/doc.md)
 
@@ -247,7 +247,7 @@ Le langage intermédiaire s’utilise aussi seul. Un fichier `.sm` contient gén
 
 ### Variables locales
 
-En LG-SM, une fonction peut utiliser le même nom `/message` que le programme principal. Chaque appel possède ses propres noms locaux, y compris lorsqu’une fonction s’appelle elle-même. À la fin de l’appel, `RETOUR` rétablit les noms de l’appelant. Les blocs `SI` et `REPETER` conservent la portée courante.
+En LG-SM, une fonction peut utiliser le même nom `/message` que le programme principal. Chaque appel possède ses propres noms locaux, y compris lorsqu’une fonction s’appelle elle-même. À la fin de l’appel, `RETOUR` rétablit les noms de l’appelant. Les blocs `SI`, `SINON`, `POUR` et `REPETER` conservent la portée courante.
 
 **Le préfixe détermine la portée du nom. L’instruction de réservation détermine quand la case sera libérée.**
 
@@ -295,6 +295,36 @@ principal
 
 Le programme principal réserve la case 0. Quand `saluer` démarre, la première case libre est donc la case 1. Après `RETOUR`, la case 1 est libre et `AFFICHER /message` relit la case 0. La [référence LG-SM](lg-SM%20compiler/doc.md#local-variables) détaille la gestion des noms locaux.
 
+### Choisir une branche avec `POUR`, `CAS` et `DEFAUT`
+
+Enregistrer cet exemple dans `lg-SM compiler/out/choix.sm`. Il lit une commande au clavier et exécute la première branche qui correspond à la saisie.
+
+```text
+EXECUTION
+TAILLE_MEMOIRE 1
+@commande 0
+TYPE @commande TEXT
+ENTRER @commande
+
+POUR @commande
+CAS #<ouvrir>
+    AFFICHER #<Ouverture>
+CAS #<fermer>
+    AFFICHER #<Fermeture>
+DEFAUT
+    AFFICHER #<Commande inconnue>
+FIN
+```
+
+```sh
+go -C "lg-SM compiler" run . --filename out/choix.sm --output out/choix.go
+go run "lg-SM compiler/out/choix.go"
+```
+
+Avec `ouvrir`, le programme affiche `Ouverture`. Avec `fermer`, il affiche `Fermeture`. Toute autre entrée déclenche `DEFAUT`. Cette branche est facultative.
+
+Un seul `FIN` ferme tout le bloc. La branche choisie se termine automatiquement, sans `SAUT`. Les opérandes de `POUR` et de `CAS` peuvent être des adresses ou des valeurs immédiates. Par exemple, `CAS #1` compare avec le nombre 1, tandis que `CAS 1` lit la case 1. La [référence LG-SM](lg-SM%20compiler/doc.md#74-pour-cas-and-defaut) détaille les comparaisons et les limites actuelles.
+
 ### Exemple avec boucle et fonction importée
 
 Enregistrer ce programme dans `lg-SM compiler/out/decompte.sm`. Il utilise la fonction `AFFICHER_ENTIER` de [Print.sm](lg-SM%20compiler/LG-SM_program/Print.sm).
@@ -340,7 +370,7 @@ Terminé !
 
 `EMPILER_ARGUMENT` transmet la valeur du compteur à la fonction. Celle-ci la récupère dans une troisième case, la convertit en texte et l’affiche. Le compteur reste entier pour la soustraction suivante.
 
-Chaque `FIN` ferme le dernier bloc `SI`, `SINON` ou `REPETER` encore ouvert. Ici, le premier `FIN` ferme la condition et le second relance la boucle. Quand le compteur atteint zéro, `SAUT` quitte la boucle.
+Chaque `FIN` ferme le dernier bloc `SI`, `SINON`, `POUR` ou `REPETER` encore ouvert. Ici, le premier `FIN` ferme la condition et le second relance la boucle. Quand le compteur atteint zéro, `SAUT` quitte la boucle.
 
 Le [préprocesseur](lg-SM%20compiler/parser/prepare.go) lit les lignes commençant par `IMPORT ` en première colonne. Il ajoute lui-même `.sm` au chemin et cherche le fichier depuis le dossier de lancement du compilateur. L’expansion se fait en une seule passe.
 

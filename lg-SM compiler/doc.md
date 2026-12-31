@@ -468,7 +468,7 @@ Only the following input positions accept `#`. Count arguments from 1, starting 
 | `PORTION` | 1, 2 and 3 |
 | `METTRE_LISTE` | 2 and 3 |
 | `RECUPERER_LISTE` | 2 |
-| `SI`, `SINON`, `BOOLEEN_NON`, `AFFICHER`, `IMPRIMER`, `QUITTER`, `LONGUEUR`, `LIRE`, `COPIER`, `OBTENIR_TYPE`, `EMPILER`, `EMPILER_ARGUMENT` | 1 |
+| `SI`, `SINON`, `POUR`, `CAS`, `BOOLEEN_NON`, `AFFICHER`, `IMPRIMER`, `QUITTER`, `LONGUEUR`, `LIRE`, `COPIER`, `OBTENIR_TYPE`, `EMPILER`, `EMPILER_ARGUMENT` | 1 |
 
 Use the input type required by the instruction. For example, `PORTION #<hello world> #6 #11 @result` writes `world` to a `TEXT` slot. `AJOUTER @count #1 @count` increments an existing integer. `OBTENIR_TYPE #vrais @type` writes `3` to an integer slot.
 
@@ -855,11 +855,44 @@ AFFICHER @message
 
 This prints `Oui`. Changing the condition inside the first branch does not trigger a second test. Set the initial value to `faux` to print `Non`. In nested conditions, close the inner block with `FIN` before writing the outer `AUTREMENT`.
 
+## 7.4 POUR, CAS and DEFAUT
+
+`POUR` evaluates its operand once. The first matching `CAS` runs, then execution continues after the matching `FIN`. There is no fallthrough. If no case matches, the optional `DEFAUT` branch runs. Without it, execution skips the block.
+
+```lg-sm
+EXECUTION
+TAILLE_MEMOIRE 2
+@choice 0
+@alternate 1
+TYPE @choice ENTIER
+TYPE @alternate ENTIER
+METTRE @choice 2
+METTRE @alternate 2
+
+POUR @choice
+CAS #1
+    AFFICHER #<One>
+CAS @alternate
+    AFFICHER #<Two>
+DEFAUT
+    AFFICHER #<Other>
+FIN
+```
+
+This prints `Two`. Change `METTRE @choice 2` to `METTRE @choice 1` for `One` or to `METTRE @choice 3` for `Other`.
+
+- `POUR` and `CAS` each take one address or [immediate value](#immediate-values). For example, `CAS 1` reads slot 1 and `CAS #1` uses the integer 1.
+- The runtime compares both the type and the stored bytes. The character `#'A'` and the text `#<A>` select different branches.
+- Place instructions under a `CAS` or `DEFAUT` label. Use at most one `DEFAUT` per `POUR`, with no argument. A block may contain only `DEFAUT`.
+- All branches share one `FIN`. A nested `POUR`, `SI`, `SINON` or `REPETER` needs its own `FIN`. Use `AUTREMENT` only with `SI` or `SINON`.
+
+**Current limitations.** Initialize integer slots explicitly with `METTRE` before testing them. A fresh integer slot can miss `CAS #0` even when `CONDITION_EGAL` reports equality ([#27](https://github.com/scratcheurs25/NEW-LG_FR/issues/27)). When a `POUR` sits inside a loop, `SAUT` in a case exits the selection and the loop continues ([#26](https://github.com/scratcheurs25/NEW-LG_FR/issues/26)). Some malformed blocks only fail during Go compilation, and extra arguments may be ignored ([#28](https://github.com/scratcheurs25/NEW-LG_FR/issues/28)).
+
 ---
 
 # 8. Loops
 
-`REPETER` starts a loop. When execution reaches its matching `FIN`, the next iteration begins. Each `FIN` closes the innermost open `SI`, `SINON` or `REPETER` block.
+`REPETER` starts a loop. When execution reaches its matching `FIN`, the next iteration begins. Each `FIN` closes the innermost open `SI`, `SINON`, `POUR` or `REPETER` block.
 
 Syntax:
 
@@ -881,7 +914,7 @@ FIN
 
 ## 8.1 Breaking a loop
 
-`SAUT` exits the innermost loop, even when it appears inside a condition. Execution resumes after the loop's `FIN`.
+`SAUT` exits the innermost `REPETER` or `POUR` in the current compiler. To leave a loop from a nested selection, set a flag in the selected branch and test it after the selection's `FIN`.
 
 Example:
 
@@ -1306,9 +1339,12 @@ See [Immediate values](#immediate-values) for the input positions that accept `#
 | `SI` | Condition | Executes if true. |
 | `SINON` | Condition | Executes if false. |
 | `AUTREMENT` | None | Runs the alternative branch of the current `SI` or `SINON` when the first branch was skipped. |
-| `FIN` | None | Closes the innermost open `SI`, `SINON` or `REPETER` block. |
+| `POUR` | Value | Evaluates the value once and opens a selection block. |
+| `CAS` | Value | Starts a branch that matches the type and bytes of the selected value. |
+| `DEFAUT` | None | Starts the optional fallback branch if no case matches. |
+| `FIN` | None | Closes the innermost open `SI`, `SINON`, `POUR` or `REPETER` block. |
 | `REPETER` | None | Starts an infinite loop. |
-| `SAUT` | None | Breaks the current loop. |
+| `SAUT` | None | Exits the nearest `REPETER` or `POUR` in the current compiler. |
 | `QUITTER` | Message | Stops the program with a runtime error using a `TEXT` message. |
 
 ## Functions and stacks
