@@ -1,0 +1,30 @@
+name: Synchroniser le miroir Gitea
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    if: github.repository == 'scratcheurs25/NEW-LG_FR' && github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Demander la synchronisation du miroir
+        shell: bash
+        env:
+          GITEA_MIRROR_TOKEN: ${{ secrets.GITEA_MIRROR_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GITEA_MIRROR_TOKEN:?Secret GITEA_MIRROR_TOKEN manquant}"
+          status=$(curl --disable --silent --show-error --fail --output /dev/null \
+            --connect-timeout 10 --max-time 30 --retry 3 \
+            --request POST --header @- --write-out '%{http_code}' \
+            'https://git.jeannerot.fr/api/v1/repos/Lescratcheur/NEW-LG_FR/mirror-sync' \
+            <<< "Authorization: token $GITEA_MIRROR_TOKEN")
+          if [[ "$status" != 200 ]]; then
+            echo "::error::Réponse inattendue de Gitea (HTTP $status)"
+            exit 1
+          fi
