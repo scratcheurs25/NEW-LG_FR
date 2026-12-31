@@ -30,6 +30,13 @@ type RT_CONST_SCOPE struct{
 	const_list map[string]int
 	before_scope []map[string]int
 }
+
+type RT_Cle struct {
+    Type   int8
+    Valeur string
+}
+
+
 const(
 		TYPE_NULL int8 = 0
 		TYPE_ENTIER int8 = 1
@@ -252,6 +259,12 @@ func RT_Convert_from_ENTIER(address RT_ARGUMENT,Type int8) []byte {
 			final = RT_Get_value(address)
 	}
 	return final
+}
+func RT_CleSwitch(a RT_ARGUMENT) RT_Cle {
+    return RT_Cle{
+        RT_GetType(a),
+        string(RT_Get_value(a)),
+    }
 }
 
 func RT_EFFACER(address RT_ARGUMENT){
@@ -1265,6 +1278,30 @@ RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_RETOUR()
 return 1
 }
+func CSM_POUR()int{
+RT_ENTRER_SCOPE()
+RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
+CSM_ADRESS()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("FUSION"))
+RT_FUSION_TEXT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("switch RT_CleSwitch(")),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
+RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_MAKE_IMMEDIATE(4,RT_String_to_byte("){\n")),RT_GET_CONST("TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
+return 1
+}
+func CSM_CAS()int{
+RT_ENTRER_SCOPE()
+RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_value"))
+CSM_ADRESS()
+RT_DEPILER_ARGUMENT(RT_GET_CONST("FUSION"))
+RT_FUSION_TEXT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("case RT_CleSwitch(")),RT_GET_CONST("FUSION"),RT_GET_CONST("TEXT"))
+RT_FUSION_TEXT(RT_GET_CONST("TEXT"),RT_MAKE_IMMEDIATE(4,RT_String_to_byte("):\n")),RT_GET_CONST("TEXT"))
+RT_EMPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_RETOUR()
+return 1
+}
 func CSM_TROIS_OPERATION()int{
 RT_ENTRER_SCOPE()
 RT_EMPILER_ARGUMENT(RT_GET_CONST("First_args_type"))
@@ -1671,6 +1708,21 @@ if RT_test_SI(RT_GET_CONST("Verificateur")){
 RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
 RT_Set_value(RT_GET_CONST("TEXT"),RT_String_to_byte("RT_LOCAL("))
 CSM_UNE_OPERATION()
+}
+RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(32))),RT_GET_CONST("Verificateur"))
+if RT_test_SI(RT_GET_CONST("Verificateur")){
+RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+CSM_POUR()
+}
+RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(53))),RT_GET_CONST("Verificateur"))
+if RT_test_SI(RT_GET_CONST("Verificateur")){
+RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+CSM_CAS()
+}
+RT_CONDITION_EGAL(RT_GET_CONST("Instruction_Type"),RT_MAKE_IMMEDIATE(1,RT_Int_to_byte(int64(54))),RT_GET_CONST("Verificateur"))
+if RT_test_SI(RT_GET_CONST("Verificateur")){
+RT_DEPILER_ARGUMENT(RT_GET_CONST("TEXT"))
+RT_EMPILER_ARGUMENT(RT_MAKE_IMMEDIATE(4,RT_String_to_byte("default:\n")))
 }
 RT_RETOUR()
 return 1

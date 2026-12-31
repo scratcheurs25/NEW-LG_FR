@@ -29,6 +29,13 @@ type RT_CONST_SCOPE struct{
 	const_list map[string]int
 	before_scope []map[string]int
 }
+
+type RT_Cle struct {
+    Type   int8
+    Valeur string
+}
+
+
 const(
 		TYPE_NULL int8 = 0
 		TYPE_ENTIER int8 = 1
@@ -251,6 +258,12 @@ func RT_Convert_from_ENTIER(address RT_ARGUMENT,Type int8) []byte {
 			final = RT_Get_value(address)
 	}
 	return final
+}
+func RT_CleSwitch(a RT_ARGUMENT) RT_Cle {
+    return RT_Cle{
+        RT_GetType(a),
+        string(RT_Get_value(a)),
+    }
 }
 
 func RT_EFFACER(address RT_ARGUMENT){

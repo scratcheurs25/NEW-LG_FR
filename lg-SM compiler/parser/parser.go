@@ -54,7 +54,7 @@ const(
 	INSTRUCTION_LIBERER = 29
 	INSTRUCTION_CONVERTIRE = 30
 	INSTRUCTION_REPETER = 31
-	INSTRUCTION_UNUSE = 32
+	INSTRUCTION_POUR= 32
 	INSTRUCTION_EXECUTION = 33
 	EOF = 34
 	INSTRUCTION_SAUT = 35
@@ -75,6 +75,8 @@ const(
 	INSTRUCTION_AUTREMENT = 50
 	INSTRUCTION_LOCAL = 51
 	INSTRUCTION_LOCAL_VAR = 52
+	INSTRUCTION_CAS = 53
+	INSTRUCTION_DEFAUT = 54
 
 	TYPE_NULL int8 = 0
 	TYPE_ENTIER int8 = 1
@@ -160,7 +162,7 @@ func GetInstructionName(t int) string { // debug
     case INSTRUCTION_LIBERER: return "LIBERER"
     case INSTRUCTION_CONVERTIRE: return "CONVERTIRE"
     case INSTRUCTION_REPETER: return "REPETER"
-    case INSTRUCTION_UNUSE: return "FIN_REPETER"
+    case INSTRUCTION_POUR: return "POUR"
 	case INSTRUCTION_EXECUTION: return "EXECUTION"
 	case EOF: return "end of file"
 	case INSTRUCTION_SAUT: return "SAUT"
@@ -181,6 +183,8 @@ func GetInstructionName(t int) string { // debug
 	case INSTRUCTION_AUTREMENT : return "AUTREMENT"
 	case INSTRUCTION_LOCAL : return  "LOCAL"
 	case INSTRUCTION_LOCAL_VAR : return "LOCAL VAR"
+	case INSTRUCTION_CAS : return "CAS"
+	case INSTRUCTION_DEFAUT : return "DEFAUT"
     default: return "UNKNOWN"
     }
 }
@@ -881,6 +885,26 @@ func line_to_instruction(line string)Instruction{
 			}
 			Type = INSTRUCTION_LOCAL
 			argumentA = GetAdress(parts[1])
+		case "POUR":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_POUR
+			argumentA = GetAdress(parts[1])
+		case "CAS":
+			if len(parts) < 2{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_CAS
+			argumentA = GetAdress(parts[1])
+		case "DEFAUT":
+			if len(parts) < 1{
+				fmt.Println("Erreur : argument manquant")
+				return  BaseInst
+			}
+			Type = INSTRUCTION_DEFAUT
 		}
 
 
