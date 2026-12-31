@@ -7,8 +7,48 @@ on:
 permissions: {}
 
 jobs:
+  languages:
+    if: >-
+      github.repository == 'scratcheurs25/NEW-LG_FR' && github.server_url == 'https://github.com'
+      && github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: gitea-languages
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+      - name: Publier les noms de langages sur la branche gitea
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(.gitattributes 'old lg-fr interpreter/.gitattributes')
+          sed -i -e 's/^\*\.sm linguist-language=Assembly[[:space:]]*$/*.sm linguist-language=LG-SM/' \
+                 -e 's/^\*\.lfr linguist-language=LFE[[:space:]]*$/*.lfr linguist-language=LG-FR/' "${files[@]}"
+          git add -- "${files[@]}"
+          tree=$(git write-tree)
+          # Conserver chaque version de main et l'historique de la branche gitea.
+          parents=(-p HEAD)
+          if git show-ref --verify --quiet refs/remotes/origin/gitea; then
+            if [[ "$(git rev-parse origin/gitea^{tree})" == "$tree" ]] &&
+               [[ "$(git rev-parse origin/gitea^1)" == "$(git rev-parse HEAD)" ]]; then
+              exit 0
+            fi
+            parents+=(-p origin/gitea)
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "Afficher LG-SM et LG-FR sur Gitea pour $(git rev-parse --short HEAD)")
+          git push origin "$commit:refs/heads/gitea"
+
   sync:
-    if: github.repository == 'scratcheurs25/NEW-LG_FR' && github.server_url == 'https://github.com'
+    needs: languages
+    if: >-
+      !cancelled() && github.repository == 'scratcheurs25/NEW-LG_FR'
+      && github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
