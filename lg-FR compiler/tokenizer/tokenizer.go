@@ -52,7 +52,17 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
     insideBrackets := false // variable qui dit si on est entre <>
 	insideGillmet := false // variable qui dit si on est entre ''
 	is_number := false
-    for _, char := range line { // regarde tout les caratere d'une line et le store dans char
+    for index, char := range line { // regarde tout les caratere d'une line et le store dans char
+
+
+		if !insideBrackets && !insideGillmet {
+        	if strings.HasPrefix(line[index:], "//") {
+            	break
+        	}
+    	}
+
+
+
         switch char { // pour chaque char
         case '<': // si il y a un <
 
@@ -78,17 +88,20 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
 				insideGillmet = !insideGillmet
 			}
 			current.WriteRune(char)
-		case '.' , '+' , '-' , '*', '/','(',')':
-			if !insideBrackets{
-				is_number = false
-				if current.Len() > 0 {
-					parts = append(parts, current.String())
-					current.Reset()
-				}
-			}
-			current.WriteRune(char)
-			parts = append(parts, current.String())
-			current.Reset()
+		case '.', '+', '-', '*', '/', '(', ')':
+    		if insideBrackets || insideGillmet {
+        		current.WriteRune(char)
+        		continue
+    		}
+
+    		is_number = false
+
+    		if current.Len() > 0 {
+        		parts = append(parts, current.String())
+        		current.Reset()
+    		}
+
+    		parts = append(parts, string(char))
 		case '0','1','2','3','4','5','6','7','8','9':
 			if !insideBrackets{
 				if !is_number{
@@ -188,8 +201,8 @@ func TOKENIZE(TEXT string) []TOKEN {
 	var TOKENS []TOKEN = make([]TOKEN, 0)
 	for _, line := range LINES {
 		line := SplitLine(line)
-
 		for _,i := range line{
+
 			switch i{
 				case "VARIABLE":
 					TOKENS = append(TOKENS,

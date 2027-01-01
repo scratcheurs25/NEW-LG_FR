@@ -226,11 +226,10 @@ func exprToCode(expr parser.NODE)(string,Usage,string){
 	return "",Usage{},""
 }
 
-var ALLOCATION string
 //transform ast to LG-SM
-
-func makeNodeInstruction(node parser.NODE)string{
-
+// code , allocation
+func makeNodeInstruction(node parser.NODE,isBlock bool)(string,string){
+	ALLOCATION := ""
 	CODE := ""
 	switch node.TOKEN.Type{
 		case tokenizer.TOKEN_VARIABLE:
@@ -241,8 +240,13 @@ func makeNodeInstruction(node parser.NODE)string{
 
 			_ , ok = variable_type[name]
 			if !ok{
-				ALLOCATION += "@"+name+" PRO_ADDRESSE_LIBRE\n"
-				ALLOCATION += "ALLOUER @"+ name+"\n"
+				if !isBlock{
+					CODE += "@"+name+" PRO_ADDRESSE_LIBRE\n"
+					CODE += "ALLOUER @"+ name+"\n"
+				}else{
+					ALLOCATION += "@"+name+" PRO_ADDRESSE_LIBRE\n"
+					ALLOCATION += "ALLOUER @"+ name+"\n"
+				}
 			}
 				//           VAR                ID            TYPE          type
 			Type , ok := node.Child_Node[0].Child_Node[0].Child_Node[0].TOKEN.Value.(int)
@@ -254,7 +258,7 @@ func makeNodeInstruction(node parser.NODE)string{
 			CODE = CODE + "TYPE @"+name+" "+TYPE+"\n"
 			fmt.Printf("%s %s %s\n", TYPE,strconv.Itoa(Type),name)
 			variable_type[name] = Type
-			return CODE
+			return CODE , ALLOCATION
 
 			/*
 				VARIABLE
@@ -274,7 +278,7 @@ func makeNodeInstruction(node parser.NODE)string{
 			CODE , usage , after := exprToCode(node.Child_Node[0].Child_Node[0].Child_Node[0])
 
 			CODE = CODE + "COPIER "+usage.usage+" @"+name+"\n" + after
-			return CODE
+			return CODE , ""
 
 			/*
 				METTRE
@@ -289,21 +293,23 @@ func makeNodeInstruction(node parser.NODE)string{
 			CODE , usage , after := exprToCode(node.Child_Node[0])
 			fmt.Println(CODE + after)
 			CODE = CODE + "AFFICHER "+usage.usage+"\n"+ after
-			return CODE
+			return CODE , ""
 		case tokenizer.TOKEN_IMPRIMER:
 			CODE , usage , after := exprToCode(node.Child_Node[0])
 			fmt.Println(CODE + after)
 			CODE = CODE + "IMPRIMER "+usage.usage+"\n"+ after
-			return CODE
+			return CODE , ""
 		case tokenizer.TOKEN_REPETER:
 				CODE = "REPETER\n"
 				for _,node := range node.Child_Node{
-					CODE = CODE + makeNodeInstruction(node)
+					code , allocation := makeNodeInstruction(node,true)
+					ALLOCATION += allocation
+					CODE = CODE + code
 				}
-				return CODE + "FIN\n"
+				return ALLOCATION + CODE + "FIN\n" , ""
 			}
 
-	return "//unsuported instruction\n"
+	return "//unsuported instruction\n" , ""
 }
 
 func Transform(nodes []parser.NODE,TAILLE_MEMOIRE int)string{
@@ -311,13 +317,13 @@ func Transform(nodes []parser.NODE,TAILLE_MEMOIRE int)string{
 	EXECUTION
 	TAILLE_MEMOIRE tm
 	*/
-	ALLOCATION = ""
 	HEADER := "EXECUTION\nTAILLE_MEMOIRE " +strconv.Itoa(TAILLE_MEMOIRE)+"\n"
 	var CODE string;
 
 	for _,node := range nodes{
-		CODE = CODE + makeNodeInstruction(node)
+		code , _ := makeNodeInstruction(node,false)
+		CODE = CODE + code
 	}
 	fmt.Println(CODE)
-	return HEADER + ALLOCATION + CODE
+	return HEADER + CODE
 }
