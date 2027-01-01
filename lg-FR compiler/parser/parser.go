@@ -48,10 +48,11 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 	var PARENTISES_STACK []int
 	var NodeChild []NODE
 	var OPERATOR []int
-	var num_of_negatif = 0
+	var negations []int
 	var last_token = 0
 	// search for symbol 1)
 	isSymbol := true
+
 	for index,token := range expr{
 		if !(slices.Contains(supported_key_word, token.Type)){
 			return NODE{}, errors.New("token imposible dans une exprsion"), false
@@ -144,8 +145,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		}
 		if token.Type == tokenizer.TOKEN_MOIN{
 			if isSymbol{
-				num_of_negatif += 1
-				OPERATOR = append(OPERATOR, 5)// negatif
+				negations =  append(negations, len(NodeChild))
 			}else{
 				isSymbol = true
 				OPERATOR = append(OPERATOR, 2) // moin
@@ -166,12 +166,23 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 	if len(PARENTISES_STACK) != 0 {return NODE{} , errors.New("parentese non refermer"), false}
 	//2) order of operation
 	//scan for negatif value
-	var order_of_operation []int
-	for index, operation := range OPERATOR{
-		if operation == 5{ //negate
-			order_of_operation = append(order_of_operation, index)
-		}
+
+	if isSymbol || len(NodeChild) != len(OPERATOR)+1 {
+    	return NODE{}, errors.New("expression incomplète"), false
 	}
+
+	for _, index := range negations {
+    	NodeChild[index] = NODE{ // instert the minus at index index
+        	TOKEN: tokenizer.TOKEN{
+            	Type: tokenizer.TOKEN_MOIN,
+        	},
+        	Child_Node: []NODE{
+            	NodeChild[index],
+        	},
+    	}
+	}
+
+	var order_of_operation []int
 	// scan for comme
 	for index, operation := range OPERATOR{
 		if operation == 6{ //comme
@@ -197,20 +208,17 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 		}
 	}
 	//3) generate node
-	//the plus num of negatif is beacause negatif get one args but we want two
-	if len(NodeChild)+num_of_negatif != len(OPERATOR)+1 { return NODE{}, errors.New("nombre d'opérandes invalide") , false}
 	for _,index := range order_of_operation{
+
 		TOKEN := 0
 		switch OPERATOR[index]{
 			case 1: TOKEN = tokenizer.TOKEN_PLUS
 			case 2: TOKEN = tokenizer.TOKEN_MOIN
 			case 3: TOKEN = tokenizer.TOKEN_FOIS
 			case 4: TOKEN = tokenizer.TOKEN_DIVISER
-			case 5: TOKEN = tokenizer.TOKEN_MOIN
 			case 6: TOKEN = tokenizer.TOKEN_COMME
 		}
-		if OPERATOR[index] != 5{
-			node := NODE{
+		node := NODE{
 				TOKEN: tokenizer.TOKEN{Type: TOKEN,Value: nil},
 				Child_Node: []NODE{
     				NodeChild[index],
@@ -228,18 +236,7 @@ func make_Expr_node(expr []tokenizer.TOKEN)(NODE,error, bool){
 			for x := range order_of_operation{ //retirer les valeur
 				if order_of_operation[x] > index{ order_of_operation[x] -= 1 }
 			}
-		}else{//if it's a minus
-			node := NODE{
-				TOKEN: tokenizer.TOKEN{Type: TOKEN,Value: nil},
-				Child_Node: []NODE{
-    				NodeChild[index],
-				},
-			}
-			NodeChild[index] = node
-
 		}
-
-	}
 	if len(NodeChild) != 1{ return NODE{} , errors.New("expresion invalide"), false}
 
 	return NodeChild[0] , nil, isSymbol
