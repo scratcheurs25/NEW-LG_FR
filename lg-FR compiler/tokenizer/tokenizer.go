@@ -52,6 +52,7 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
     insideBrackets := false // variable qui dit si on est entre <>
 	insideGillmet := false // variable qui dit si on est entre ''
 	is_number := false
+	var is_normal bool = false
     for index, char := range line { // regarde tout les caratere d'une line et le store dans char
 
 
@@ -65,7 +66,7 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
 
         switch char { // pour chaque char
         case '<': // si il y a un <
-
+			is_normal = false
 			is_number = false
 
 			if !insideGillmet{
@@ -77,18 +78,21 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
 			}
 			current.WriteRune(char) // ecrire le caratere
         case '>': // si il y a un >
+			is_normal = false
 			is_number = false
 			if !insideGillmet{
             	insideBrackets = false // on est plus entre <>
 			}
 			current.WriteRune(char) // ecrire le caratere
 		case '\'':
+			is_normal = false
 			is_number = false
 			if !insideBrackets{
 				insideGillmet = !insideGillmet
 			}
 			current.WriteRune(char)
 		case '.', '+', '-', '*', '/', '(', ')':
+			is_normal = false
     		if insideBrackets || insideGillmet {
         		current.WriteRune(char)
         		continue
@@ -104,11 +108,12 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
     		parts = append(parts, string(char))
 		case '0','1','2','3','4','5','6','7','8','9':
 			if !insideBrackets{
-				if !is_number{
+				if is_normal == false && !is_number{
 					if current.Len() > 0{
 						parts = append(parts, current.String())
 						current.Reset()
 					}
+					is_normal = false
 					is_number = true
 				}
 			}
@@ -124,6 +129,7 @@ func SplitLine(line string) []string { // générer par IA mais commenter et amm
             }
 
         default: // si autre caratere
+			is_normal = true
 			is_number = false
             current.WriteRune(char) // juste ecrire
         }
